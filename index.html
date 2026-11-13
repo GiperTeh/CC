@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель КЦ - GiperTeh</title>
+    <link rel="preconnect" href="https://docs.google.com">
+    <link rel="preconnect" href="https://script.google.com">
+    <style>
+        :root {
+            --bg-color-1: #1a1d24;
+            --bg-color-2: #23262d;
+            --sidebar-color: #1a1d24;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-color: #f3f4f6;
+            --text-color-muted: #9ca3af;
+            --accent-green: #00c853; 
+            --accent-blue: #3b82f6;
+            --glass-bg: rgba(30, 33, 41, 0.65);
+            --desc-sidebar-width: 380px;
+            --base-font-size: 14px;
+            --col-min-width: 90px;
+        }
+
+        html {
+            scrollbar-gutter: stable;
+        }
+        body {
+            font-family: 'Segoe UI', Inter, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, var(--bg-color-1) 0%, var(--bg-color-2) 100%);
+            background-attachment: fixed;
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            font-size: var(--base-font-size);
+        }
+
+        /* Хедер */
+        .header {
+            position: sticky;
+            top: 0;
+            background: rgba(26, 29, 36, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1200;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 15px; width: 50%; }
+        .logo { color: var(--accent-green); font-size: 24px; font-weight: bold; display: flex; align-items: center; user-select: none; }
+        .logo-icon { margin-right: 5px; }
+
+        .search-wrapper { position: relative; flex-grow: 1; }
+        .search-icon-fixed { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-color-muted); font-size: 16px; z-index: 2; }
+        .search-input { width: 100%; padding: 10px 10px 10px 38px; border: 1px solid var(--border-color); border-radius: 6px; font-size: var(--base-font-size); background: #23262d; color: #fff; outline: none; transition: all 0.3s ease; box-sizing: border-box; }
+        .search-input:focus { border-color: var(--accent-blue); background: #2a2e36; box-shadow: 0 0 10px rgba(59, 130, 246, 0.4); }
+
+        .search-dropdown { position: fixed; background: rgba(35, 38, 45, 0.98); backdrop-filter: blur(15px); border: 1px solid var(--border-color); border-radius: 8px; max-height: 380px; overflow-y: auto; z-index: 5000; display: none; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); }
+        .search-dropdown.active { display: block; }
+        .dropdown-item { display: flex; align-items: center; gap: 14px; padding: 10px 15px; cursor: pointer; transition: background 0.2s ease; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
+        .dropdown-item:hover { background: rgba(59, 130, 246, 0.15); }
+        .dropdown-item img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: #1a1d24; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .dropdown-item .no-img-placeholder { width: 40px; height: 40px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .dropdown-item .item-info { display: flex; flex-direction: column; overflow: hidden; }
+        .dropdown-item .item-name { font-weight: 600; color: #fff; font-size: calc(var(--base-font-size) - 1px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dropdown-item .item-sub { font-size: calc(var(--base-font-size) - 3px); color: var(--text-color-muted); margin-top: 2px; }
+
+        .header-right { display: flex; align-items: center; gap: 18px; }
+        .status { font-size: 13px; color: var(--text-color-muted); background: rgba(0, 0, 0, 0.2); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border-color); }
+        .header-icon { color: var(--text-color-muted); cursor: pointer; font-size: var(--base-font-size); padding: 5px 8px; user-select: none; border-radius: 4px; transition: background 0.2s, color 0.2s; }
+        .header-icon:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background-color: #8b5cf6; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; color: #fff; }
+
+        /* Сайдбар и Контент */
+        .main-container { flex-grow: 1; display: flex; align-items: flex-start; position: relative; min-width: 0; width: 100%; max-width: 100vw; }
+        .sidebar { width: 80px; background: var(--sidebar-color); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; align-items: center; padding-top: 20px; flex-shrink: 0; position: sticky; top: 74px; height: calc(100vh - 74px); align-self: flex-start; z-index: 1100; }
+        .sidebar-item { display: flex; flex-direction: column; align-items: center; color: var(--text-color-muted); text-align: center; width: 100%; padding: 12px 0; user-select: none; }
+        .sidebar-item.active { color: #fff; border-left: 3px solid var(--accent-green); }
+        .sidebar-icon { font-size: 20px; margin-bottom: 5px; }
+        .sidebar-text { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .recent-wrapper { margin-top: auto; width: 100%; position: relative; box-sizing: border-box; margin-bottom: 15px; }
+        .recent-toggle { display: flex; flex-direction: column; align-items: center; color: var(--text-color-muted); text-align: center; width: 100%; padding: 12px 0; cursor: pointer; user-select: none; transition: all 0.2s ease; }
+        .recent-toggle:hover, .recent-toggle.active { color: #fff; background: rgba(255, 255, 255, 0.03); }
+        .recent-dropdown { position: fixed; width: 320px; background: rgba(35, 38, 45, 0.98); backdrop-filter: blur(15px); border: 1px solid var(--border-color); border-radius: 8px; max-height: 320px; overflow-y: auto; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6); z-index: 5000; display: none; }
+        .recent-dropdown.show { display: block; }
+        .recent-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; transition: background 0.2s; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
+        .recent-item:hover { background: rgba(59, 130, 246, 0.15); }
+        .recent-item img { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; background: #1a1d24; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .recent-item .no-img { width: 34px; height: 34px; border-radius: 4px; background: rgba(255, 255, 255, 0.05); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+        .recent-item-info { display: flex; flex-direction: column; overflow: hidden; }
+        .recent-item-name { font-size: calc(var(--base-font-size) - 2px); font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .recent-item-price { font-size: calc(var(--base-font-size) - 3px); color: #f5a623; margin-top: 1px; font-weight: bold; }
+
+        .content-area { flex-grow: 1; flex-shrink: 1; min-width: 0; padding: 25px; transition: margin 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-sizing: border-box; width: 100%; }
+        .content-area.pushed-right { margin-right: var(--desc-sidebar-width); margin-left: 0; }
+        .content-area.pushed-left { margin-left: var(--desc-sidebar-width); margin-right: 0; }
+
+        .table-wrapper { background: var(--glass-bg); backdrop-filter: blur(8px); border-radius: 12px; overflow-x: auto; overflow-y: visible; max-width: 100%; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; table-layout: auto; }
+        th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: var(--base-font-size); white-space: normal; word-break: break-word; vertical-align: middle; }
+        th { background: rgba(20, 16, 41, 0.9); font-weight: 600; color: var(--text-color-muted); position: sticky; top: 0; z-index: 10; text-transform: uppercase; font-size: calc(var(--base-font-size) - 3px); letter-spacing: 0.5px; white-space: nowrap; }
+        tr:hover td { background: rgba(255, 255, 255, 0.03); cursor: pointer; }
+        tr.selected td { background: rgba(59, 130, 246, 0.15) !important; }
+        .product-img { width: 45px; height: 45px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color); transition: transform 0.2s; background: #1a1d24; }
+        .product-img:hover { transform: scale(2.5); z-index: 100; position: relative; }
+        .no-photo-box { color: var(--text-color-muted); font-size: 16px; display: inline-block; text-align: center; width: 45px; }
+        .old-price { color: var(--text-color-muted); text-decoration: line-through; font-size: calc(var(--base-font-size) - 1px); }
+        .new-price { color: #f5a623; font-weight: 700; font-size: calc(var(--base-font-size) + 1px); }
+
+        .description-sidebar { position: fixed; top: 74px; visibility: hidden; opacity: 0; width: var(--desc-sidebar-width); height: calc(100vh - 74px); background: rgba(28, 31, 38, 0.96); backdrop-filter: blur(20px); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, visibility 0.3s, width 0s; z-index: 999; display: flex; flex-direction: column; box-sizing: border-box; }
+        .description-sidebar.desc-pos-right { right: 0; left: auto; transform: translateX(100%); border-left: 1px solid var(--border-color); border-right: none; box-shadow: -10px 0 40px rgba(0, 0, 0, 0.6); }
+        .description-sidebar.desc-pos-left { left: 80px; right: auto; transform: translateX(-100%); border-right: 1px solid var(--border-color); border-left: none; box-shadow: 10px 0 40px rgba(0, 0, 0, 0.6); }
+        .description-sidebar.active { transform: translateX(0); visibility: visible; opacity: 1; }
+        
+        .resizer { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; z-index: 1000; background: transparent; transition: background 0.2s; }
+        .resizer:hover, .resizer.active { background: var(--accent-blue); }
+        .desc-pos-right .resizer { left: -3px; }
+        .desc-pos-left .resizer { right: -3px; }
+
+        .desc-header { padding: 20px 25px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: rgba(20, 22, 27, 0.5); }
+        .desc-title { font-weight: 700; color: #fff; font-size: 16px; letter-spacing: 0.5px; }
+        .close-desc-btn { background: none; border: none; color: var(--text-color-muted); cursor: pointer; font-size: 24px; padding: 0; line-height: 1; }
+        .close-desc-btn:hover { color: #fff; }
+        .desc-content { flex-grow: 1; padding: 25px; overflow-y: auto; color: #d1d5db; line-height: 1.6; font-size: var(--base-font-size); }
+        
+        .theme-panel { position: fixed; top: 73px; right: 25px; background: #23262d; border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; z-index: 1001; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: none; }
+        .theme-panel.active { display: block; }
+        .theme-panel-title { font-size: 13px; margin-bottom: 10px; color: #fff; font-weight: bold; }
+        .color-picker-wrapper { display: flex; gap: 5px; }
+        .color-picker { border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; background: none; }
+        
+        .font-controls { display: flex; gap: 10px; }
+        .font-btn { background: #1a1d24; border: 1px solid var(--border-color); color: #fff; padding: 6px 12px; border-radius: 4px; cursor: pointer; transition: 0.2s; font-size: 13px; }
+        .font-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); }
+        .font-btn.toggled { background: var(--accent-blue); border-color: var(--accent-blue); }
+
+        /* === Сайдбар: вкладки + "Другие листы" === */
+        .sidebar-item { cursor: pointer; }
+        .other-sheets-wrapper { width: 100%; position: relative; box-sizing: border-box; }
+        .other-sheets-toggle { display: flex; flex-direction: column; align-items: center; color: var(--text-color-muted); text-align: center; width: 100%; padding: 12px 0; cursor: pointer; user-select: none; transition: all 0.2s ease; }
+        .other-sheets-toggle:hover, .other-sheets-toggle.active { color: #fff; background: rgba(255, 255, 255, 0.03); border-left: 3px solid var(--accent-blue); }
+        .other-sheets-list { position: fixed; width: 240px; background: rgba(35, 38, 45, 0.98); backdrop-filter: blur(15px); border: 1px solid var(--border-color); border-radius: 0 8px 8px 0; max-height: 360px; overflow-y: auto; box-shadow: 10px 0 30px rgba(0,0,0,0.5); z-index: 5000; display: none; }
+        .other-sheets-list.show { display: block; }
+        .other-sheets-list-title { padding: 10px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-color-muted); border-bottom: 1px solid var(--border-color); }
+        .other-sheet-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; transition: background 0.2s; font-size: calc(var(--base-font-size) - 1px); color: #e5e7eb; }
+        .other-sheet-item:hover { background: rgba(59, 130, 246, 0.15); }
+        .other-sheet-item.active-sheet { background: rgba(0, 200, 83, 0.12); color: #fff; }
+        .other-sheet-empty { padding: 14px; text-align: center; color: var(--text-color-muted); font-size: calc(var(--base-font-size) - 2px); }
+
+        /* === Просмотр товаров vs Просмотр произвольного листа === */
+        .raw-sheet-view-wrapper { background: var(--glass-bg); backdrop-filter: blur(8px); border-radius: 12px; overflow: auto; max-width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.3); border: 1px solid var(--border-color); max-height: calc(100vh - 160px); }
+        .raw-sheet-header-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border-color); background: rgba(20,16,41,0.5); position: sticky; top: 0; z-index: 5; }
+        .raw-sheet-header-bar .rs-title { font-weight: 700; color: #fff; font-size: 15px; }
+        .raw-sheet-header-bar .rs-back-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: #fff; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: 0.2s; }
+        .raw-sheet-header-bar .rs-back-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); }
+        .rs-width-control { display: flex; align-items: center; gap: 8px; }
+        .rs-width-control label { font-size: 11px; color: var(--text-color-muted); white-space: nowrap; }
+        .rs-width-control input[type="range"] { width: 110px; }
+        .rs-width-control .cw-val { font-size: 11px; color: #93c5fd; font-weight: 600; width: 36px; text-align: right; flex-shrink: 0; }
+        table.raw-sheet-table { border-collapse: collapse; table-layout: fixed; }
+        table.raw-sheet-table td { border: 1px solid rgba(255,255,255,0.07); padding: 4px 8px; white-space: pre-wrap; overflow: hidden; vertical-align: middle; }
+        .raw-sheet-loading, .raw-sheet-error { padding: 50px; text-align: center; color: var(--text-color-muted); }
+        .raw-sheet-error { color: #f87171; }
+
+        /* === Кнопка копирования артикула === */
+        .copy-art-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 6px; border-radius: 4px; background: rgba(255,255,255,0.07); border: 1px solid var(--border-color); color: var(--text-color-muted); cursor: pointer; font-size: 11px; flex-shrink: 0; transition: 0.15s; vertical-align: middle; user-select: none; }
+        .copy-art-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+        .copy-art-btn.copied { background: var(--accent-green); border-color: var(--accent-green); color: #fff; }
+        .article-row-value { display: inline-flex; align-items: center; gap: 2px; }
+
+        /* === Новые колонки в свойствах товара (подсветка) === */
+        .item-mark { display:inline-block; margin-left:8px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; background:var(--accent-green); color:#06210f; padding:1px 6px; border-radius:4px; vertical-align:middle; white-space:nowrap; }
+        .new-field-block { background: rgba(0, 200, 83, 0.10) !important; border-left: 4px solid var(--accent-green) !important; position: relative; }
+        .new-field-badge { display: inline-block; flex-shrink: 0; font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; background: var(--accent-green); color: #06210f; padding: 1px 6px; border-radius: 8px; margin-left: 6px; font-weight: 700; vertical-align: middle; cursor: pointer; user-select: none; transition: 0.15s; }
+        .new-field-badge:hover { background: #00e85c; transform: scale(1.05); }
+
+        /* === "Статус рекламы" в карточке товара: отдельный цветной индикатор, не как обычные поля === */
+        .ad-status-badge { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 6px; margin-bottom: 20px; font-size: calc(var(--base-font-size) - 1px); font-weight: 600; border: 1.5px dashed; }
+        .ad-status-badge.ad-status-on { background: rgba(0, 200, 83, 0.12); border-color: var(--accent-green); color: #6ee7a8; }
+        .ad-status-badge.ad-status-on b { color: var(--accent-green); }
+        .ad-status-badge.ad-status-off { background: rgba(248, 113, 113, 0.12); border-color: #f87171; color: #fca5a5; }
+        .ad-status-badge.ad-status-off b { color: #f87171; }
+
+        /* === Окно описания: листаемое, крупный читабельный текст === */
+        .desc-scroll-box { background: rgba(0,0,0,0.22); border: 1px solid var(--border-color); border-radius: 8px; max-height: 320px; overflow-y: auto; padding: 16px 18px; margin-bottom: 10px; }
+        .desc-scroll-box::-webkit-scrollbar { width: 8px; }
+        .desc-scroll-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+        .desc-scroll-box::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+        .desc-text-content { font-size: calc(var(--base-font-size) + 2px); font-weight: 600; line-height: 1.7; color: #f3f4f6; white-space: pre-wrap; word-break: break-word; }
+
+        /* === Настройки интерфейса: новые блоки в theme-panel === */
+        .theme-panel { width: 300px; max-height: 80vh; overflow-y: auto; }
+        .theme-panel-section { border-top: 1px solid var(--border-color); margin-top: 14px; padding-top: 14px; }
+        .col-width-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+        .col-width-row label { font-size: 12px; color: #d1d5db; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .col-width-row input[type="range"] { flex: 1; max-width: 110px; }
+        .col-width-row .cw-val { font-size: 11px; color: var(--text-color-muted); width: 38px; text-align: right; flex-shrink: 0; }
+        .global-width-row { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+        .global-width-row label { color: #93c5fd; font-weight: 600; }
+        .global-width-row .cw-val { color: #93c5fd; font-weight: 600; }
+
+        .col-toggle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; color: #d1d5db; }
+        .col-toggle-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent-blue); cursor: pointer; }
+        .col-toggle-row label { cursor: pointer; user-select: none; }
+
+        th.col-hidden, td.col-hidden { display: none; }
+
+        .reset-settings-btn { width: 100%; background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.4); color: #f87171; padding: 7px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-top: 4px; transition: 0.2s; }
+        .reset-settings-btn:hover { background: rgba(248, 113, 113, 0.2); }
+
+        /* === Аккуратные скроллбары (везде) === */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; transition: background 0.2s; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); background-clip: padding-box; }
+        ::-webkit-scrollbar-corner { background: transparent; }
+        * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) rgba(255, 255, 255, 0.03); }
+
+        .table-wrapper { scrollbar-gutter: stable; }
+        .table-wrapper::-webkit-scrollbar { height: 12px; width: 12px; }
+        .table-wrapper::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.35); }
+        .table-wrapper::-webkit-scrollbar-thumb:hover { background: rgba(59, 130, 246, 0.55); }
+
+        .raw-sheet-view-wrapper::-webkit-scrollbar { height: 12px; width: 12px; }
+        .raw-sheet-view-wrapper::-webkit-scrollbar-thumb { background: rgba(0, 200, 83, 0.3); }
+        .raw-sheet-view-wrapper::-webkit-scrollbar-thumb:hover { background: rgba(0, 200, 83, 0.5); }
+
+        /* === Перетаскивание колонок таблицы товаров === */
+        th[draggable="true"] { cursor: grab; user-select: none; position: relative; }
+        th[draggable="true"]:active { cursor: grabbing; }
+        th.col-drag-over { box-shadow: inset 3px 0 0 var(--accent-green); }
+        th.col-dragging { opacity: 0.4; }
+        .col-drag-handle { display: inline-block; margin-right: 6px; color: var(--text-color-muted); font-size: 11px; letter-spacing: -1px; opacity: 0.5; }
+        th[draggable="true"]:hover .col-drag-handle { opacity: 1; }
+
+        /* === Пустой артикул (длинное тире) === */
+        .empty-dash { color: var(--text-color-muted); }
+
+        /* === Ширина колонок: ползунок умеет и сужать, и расширять === */
+        .col-width-row input[type="range"] { max-width: 130px; }
+
+        /* === Метрика "Статус рекламы": сворачиваемая панель над таблицей товаров === */
+        .metrics-panel { background: var(--glass-bg); backdrop-filter: blur(8px); border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+        .metrics-panel-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; cursor: pointer; user-select: none; transition: background 0.2s; }
+        .metrics-panel-header:hover { background: rgba(255,255,255,0.03); }
+        .metrics-panel-title { font-weight: 700; color: #fff; font-size: calc(var(--base-font-size) + 1px); }
+        .metrics-panel-arrow { color: var(--text-color-muted); font-size: 14px; transition: transform 0.25s ease; }
+        .metrics-panel.collapsed .metrics-panel-arrow { transform: rotate(-90deg); }
+        .metrics-panel-body { display: flex; gap: 16px; padding: 0 20px 20px 20px; flex-wrap: wrap; max-height: 200px; opacity: 1; transition: max-height 0.25s ease, opacity 0.2s ease, padding 0.25s ease; }
+        .metrics-panel.collapsed .metrics-panel-body { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+        .metric-card { flex: 1; min-width: 140px; border-radius: 10px; padding: 14px 18px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.18); }
+        .metric-card-value { font-size: 26px; font-weight: 800; color: #fff; line-height: 1.1; }
+        .metric-card-label { font-size: 12px; color: var(--text-color-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-card-ads-on { border-color: rgba(0, 200, 83, 0.35); background: rgba(0, 200, 83, 0.08); }
+        .metric-card-ads-on .metric-card-value { color: var(--accent-green); }
+        .metric-card-ads-off { border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.08); }
+        .metric-card-ads-off .metric-card-value { color: #f87171; }
+        .metric-card-total { border-color: rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.08); }
+        .metric-card-total .metric-card-value { color: var(--accent-blue); }
+
+        /* === Панель инструментов над таблицей: настройка видимости/ширины колонок === */
+        .table-toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+        .col-settings-wrapper { position: relative; }
+        .col-settings-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s; user-select: none; }
+        .col-settings-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); }
+        .col-settings-dropdown { position: absolute; top: calc(100% + 8px); right: 0; width: 300px; max-height: 70vh; overflow-y: auto; background: rgba(35, 38, 45, 0.98); backdrop-filter: blur(15px); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; z-index: 1500; display: none; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); }
+        .col-settings-dropdown.show { display: block; }
+
+        /* === Поиск: кнопка очистки === */
+        .search-clear-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-color-muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 4px; border-radius: 50%; display: none; user-select: none; transition: 0.15s; }
+        .search-clear-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+        .search-clear-btn.show { display: block; }
+        .search-input { padding-right: 36px; }
+
+    
+        /* ====================================================================
+           v6: вход, ленивая подгрузка, фильтры, мелкие улучшения
+           ==================================================================== */
+
+        /* --- Экран входа --- */
+        .auth-overlay { display: none; position: fixed; inset: 0; z-index: 9000; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, var(--bg-color-1) 0%, var(--bg-color-2) 100%); }
+        body.auth-locked .auth-overlay { display: flex; }
+        body.auth-locked .header, body.auth-locked .main-container, body.auth-locked .theme-panel { display: none !important; }
+        .auth-card { width: 100%; max-width: 380px; background: var(--glass-bg); backdrop-filter: blur(14px); border: 1px solid var(--border-color); border-radius: 14px; padding: 34px 32px 26px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45); box-sizing: border-box; }
+        .auth-logo { color: var(--accent-green); font-size: 30px; font-weight: 700; display: flex; align-items: center; justify-content: center; user-select: none; }
+        .auth-subtitle { text-align: center; color: var(--text-color-muted); font-size: 13px; margin: 6px 0 26px; }
+        .auth-checking, .auth-form, .auth-retry { display: none; }
+        .auth-overlay[data-view="checking"] .auth-checking { display: flex; }
+        .auth-overlay[data-view="form"] .auth-form { display: block; }
+        .auth-overlay[data-view="retry"] .auth-retry { display: block; }
+        .auth-checking { flex-direction: column; align-items: center; gap: 14px; padding: 10px 0 16px; color: var(--text-color-muted); font-size: 14px; }
+        .auth-spinner { width: 28px; height: 28px; border: 3px solid rgba(255, 255, 255, 0.12); border-top-color: var(--accent-green); border-radius: 50%; animation: authSpin 0.8s linear infinite; }
+        @keyframes authSpin { to { transform: rotate(360deg); } }
+        .auth-label { display: block; font-size: 13px; color: #d1d5db; margin: 0 0 6px; }
+        .auth-input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: #23262d; color: #fff; font-size: 15px; font-family: inherit; outline: none; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; margin-bottom: 16px; }
+        .auth-input:focus { border-color: var(--accent-blue); background: #2a2e36; box-shadow: 0 0 10px rgba(59, 130, 246, 0.4); }
+        .auth-pass-wrap { position: relative; }
+        .auth-pass-wrap .auth-input { padding-right: 84px; }
+        .auth-pass-toggle { position: absolute; right: 6px; top: 6px; background: none; border: none; color: var(--text-color-muted); font-size: 12px; cursor: pointer; padding: 6px 8px; border-radius: 4px; font-family: inherit; }
+        .auth-pass-toggle:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+        .auth-remember { display: flex; align-items: center; gap: 9px; font-size: 13px; color: #d1d5db; margin: 2px 0 16px; cursor: pointer; user-select: none; }
+        .auth-remember input { width: 16px; height: 16px; accent-color: var(--accent-green); cursor: pointer; margin: 0; }
+        .auth-error { display: none; background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.4); color: #fca5a5; border-radius: 6px; padding: 9px 12px; font-size: 13px; line-height: 1.4; margin-bottom: 14px; }
+        .auth-error.show { display: block; }
+        .auth-retry .auth-error { display: block; }
+        .auth-submit { width: 100%; background: var(--accent-green); border: none; color: #06210f; font-weight: 700; font-size: 15px; padding: 12px; border-radius: 6px; cursor: pointer; font-family: inherit; transition: filter 0.2s; }
+        .auth-submit:hover { filter: brightness(1.08); }
+        .auth-submit:disabled { opacity: 0.6; cursor: default; }
+        .auth-link { display: block; width: 100%; background: none; border: none; color: var(--text-color-muted); font-size: 13px; margin-top: 12px; cursor: pointer; font-family: inherit; text-decoration: underline; }
+        .auth-link:hover { color: #fff; }
+        .auth-hint { text-align: center; color: var(--text-color-muted); font-size: 12px; margin-top: 18px; }
+        .auth-submit:focus-visible, .auth-link:focus-visible, .auth-pass-toggle:focus-visible, .auth-remember input:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+        /* --- Меню пользователя --- */
+        .user-wrapper { position: relative; }
+        .user-avatar { cursor: pointer; user-select: none; text-transform: uppercase; }
+        .user-menu { display: none; position: absolute; right: 0; top: calc(100% + 10px); min-width: 200px; background: rgba(35, 38, 45, 0.98); backdrop-filter: blur(15px); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); z-index: 5000; }
+        .user-menu.show { display: block; }
+        .user-menu-label { font-size: 12px; color: var(--text-color-muted); }
+        .user-menu-name { font-size: 14px; font-weight: 600; color: #fff; margin: 2px 0 10px; word-break: break-word; }
+        .user-menu-btn { width: 100%; background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.4); color: #f87171; padding: 7px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-family: inherit; transition: 0.2s; }
+        .user-menu-btn:hover { background: rgba(248, 113, 113, 0.2); }
+
+        /* --- Ленивая подгрузка: подвал таблицы, скелетон, кнопка "Наверх" --- */
+        .load-sentinel { height: 1px; }
+        .table-footer { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px 0 6px; color: var(--text-color-muted); font-size: calc(var(--base-font-size) - 1px); min-height: 24px; }
+        .load-more-btn { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-color); color: #fff; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; transition: 0.2s; }
+        .load-more-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); }
+        tr.skeleton-row td { cursor: default; }
+        tr.skeleton-row:hover td { background: transparent; cursor: default; }
+        .sk-row { display: flex; align-items: center; gap: 18px; }
+        .sk-img, .sk-line { background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%); background-size: 200% 100%; animation: skShimmer 1.3s linear infinite; border-radius: 6px; }
+        .sk-img { width: 45px; height: 45px; flex-shrink: 0; }
+        .sk-line { height: 12px; }
+        .sk-line.w60 { width: 45%; }
+        .sk-line.w20 { width: 14%; }
+        @keyframes skShimmer { to { background-position: -200% 0; } }
+        .back-to-top-wrap { position: sticky; bottom: 24px; height: 0; z-index: 50; pointer-events: none; }
+        .back-to-top { position: absolute; right: 0; bottom: 0; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-color); background: rgba(35, 38, 45, 0.95); color: #fff; font-size: 18px; cursor: pointer; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.2s, transform 0.2s, background 0.2s; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+        .back-to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+        .back-to-top:hover { background: var(--accent-blue); border-color: var(--accent-blue); }
+
+        /* --- Фильтры: карточки метрики кликабельны, чипы активных фильтров --- */
+        .metric-card[data-ad-filter] { cursor: pointer; transition: box-shadow 0.15s, transform 0.15s; user-select: none; }
+        .metric-card[data-ad-filter]:hover { transform: translateY(-1px); }
+        .metric-card-total.metric-active { box-shadow: 0 0 0 2px var(--accent-blue); }
+        .metric-card-ads-on.metric-active { box-shadow: 0 0 0 2px var(--accent-green); }
+        .metric-card-ads-off.metric-active { box-shadow: 0 0 0 2px #f87171; }
+        .table-toolbar { justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .active-filters { display: flex; gap: 8px; flex-wrap: wrap; min-height: 30px; align-items: center; }
+        .filter-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 999px; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.35); font-size: 12px; color: #bfdbfe; max-width: 360px; }
+        .filter-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .filter-chip button { background: none; border: none; color: inherit; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; font-family: inherit; }
+        .filter-chip button:hover { color: #fff; }
+
+        /* --- Поиск: навигация стрелками, "показать все" --- */
+        .dropdown-item.kbd-active { background: rgba(59, 130, 246, 0.22); }
+        .dropdown-more { padding: 10px 15px; text-align: center; cursor: pointer; color: #93c5fd; font-size: calc(var(--base-font-size) - 2px); transition: background 0.2s; }
+        .dropdown-more:hover, .dropdown-more.kbd-active { background: rgba(59, 130, 246, 0.15); }
+
+        /* --- Карточка товара: быстрые кнопки копирования --- */
+        .desc-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: -8px 0 18px; }
+        .desc-action-btn { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border-color); color: #e5e7eb; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; transition: 0.15s; }
+        .desc-action-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-spinner, .sk-img, .sk-line { animation: none; }
+            .back-to-top, .metric-card[data-ad-filter] { transition: none; }
+        }
+
+
+        a.other-sheet-item { display: block; color: inherit; text-decoration: none; }
+        .bait-block { background: rgba(245,166,35,.1); border: 1px solid #f5a623; border-radius: 8px; padding: 12px; margin-bottom: 18px; }
+        .bait-badge { display: inline-block; background: #f5a623; color: #1a1d24; font-weight: 800; letter-spacing: .5px; padding: 3px 12px; border-radius: 999px; font-size: calc(var(--base-font-size) - 2px); }
+        .bait-title { color: #fbbf24; font-weight: 600; margin: 8px 0; font-size: calc(var(--base-font-size) - 1px); }
+        .rel-section { margin-top: 22px; }
+        .rel-section h5 { color: #fff; margin: 0 0 8px; font-size: calc(var(--base-font-size) + 1px); }
+        .rel-list { display: flex; flex-direction: column; gap: 8px; }
+        .rel-chip { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; background: rgba(0,0,0,.25); border: 1px solid var(--border-color); color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
+        a.rel-chip { cursor: pointer; }
+        a.rel-chip:hover { border-color: var(--accent-blue); background: rgba(59,130,246,.12); }
+        .bait-block .rel-chip { border-color: rgba(245,166,35,.5); }
+        .rel-img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: rgba(255,255,255,.05); }
+        .rel-ph { display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .rel-info { display: flex; flex-direction: column; min-width: 0; }
+        .rel-name { color: #fff; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .rel-meta { color: var(--text-color-muted); font-size: calc(var(--base-font-size) - 3px); }
+        .rel-missing { opacity: .6; }
+    </style>
+</head>
+<body class="auth-locked">
+
+    <div class="auth-overlay" id="authOverlay" data-view="checking">
+        <div class="auth-card">
+            <div class="auth-logo"><span class="logo-icon">М</span>GiperTeh</div>
+            <div class="auth-subtitle">Панель колл-центра</div>
+
+            <div class="auth-checking">
+                <div class="auth-spinner"></div>
+                <div id="authCheckingText">Проверяем доступ…</div>
+            </div>
+
+            <form class="auth-form" id="authForm" autocomplete="on">
+                <label class="auth-label" for="authLogin">Логин</label>
+                <input class="auth-input" id="authLogin" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+
+                <label class="auth-label" for="authPassword">Пароль</label>
+                <div class="auth-pass-wrap">
+                    <input class="auth-input" id="authPassword" name="password" type="password" autocomplete="current-password">
+                    <button type="button" class="auth-pass-toggle" id="authPassToggle">Показать</button>
+                </div>
+
+                <label class="auth-remember"><input type="checkbox" id="authRemember"> Запомнить на этом устройстве</label>
+
+                <div class="auth-error" id="authError" role="alert"></div>
+                <button type="submit" class="auth-submit" id="authSubmit">Войти</button>
+                <div class="auth-hint">Логин и пароль выдаёт администратор</div>
+            </form>
+
+            <div class="auth-retry">
+                <div class="auth-error" id="authRetryText"></div>
+                <button type="button" class="auth-submit" id="authRetryBtn">Повторить</button>
+                <button type="button" class="auth-link" id="authRetryOther">Войти под другим пользователем</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="header">
+        <div class="header-left">
+            <div class="logo"><span class="logo-icon">М</span>GiperTeh</div>
+            <div class="search-wrapper">
+                <span class="search-icon-fixed">🔍</span>
+                <input type="text" id="searchInput" class="search-input" placeholder="Поиск по названию или артикулу  ( / )" autocomplete="off">
+                <span class="search-clear-btn" id="searchClearBtn" title="Очистить и вернуться ко всему перечню">×</span>
+                <div class="search-dropdown" id="searchDropdown"></div>
+            </div>
+        </div>
+        <div class="header-right">
+            <span class="status" id="lastUpdate">Инициализация...</span>
+            <span class="header-icon" id="syncManualBtn">🔄 Обновить базу</span>
+            <span class="header-icon" id="themeSettingsBtn">⚙️ Интерфейс</span>
+            <div class="user-wrapper" id="userWrapper">
+                <div class="user-avatar" id="userAvatar" role="button" tabindex="0" title="Профиль">А</div>
+                <div class="user-menu" id="userMenu">
+                    <div class="user-menu-label">Вы вошли как</div>
+                    <div class="user-menu-name" id="userMenuName"></div>
+                    <button type="button" class="user-menu-btn" id="logoutBtn">Выйти</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="sidebar-item active" id="productsTabBtn">
+                <span class="sidebar-icon">📊</span>
+                <span class="sidebar-text">КЦ Центр</span>
+            </div>
+
+            <div class="other-sheets-wrapper" id="otherSheetsWrapper">
+                <div class="other-sheets-toggle" id="otherSheetsToggle">
+                    <span class="sidebar-icon">📑</span>
+                    <span class="sidebar-text" style="font-size: 9px;">Другие листы</span>
+                </div>
+                <div class="other-sheets-list" id="otherSheetsList">
+                    <div class="other-sheet-empty">Загрузка списка...</div>
+                </div>
+            </div>
+            
+            <div class="recent-wrapper">
+                <div class="recent-toggle" id="recentToggle">
+                    <span class="sidebar-icon">🕒</span>
+                    <span class="sidebar-text" style="font-size: 9px;">Недавно</span>
+                </div>
+                <div class="recent-dropdown" id="recentDropdown"></div>
+            </div>
+        </div>
+
+        <div class="content-area" id="mainContentArea">
+            <div id="productsView">
+
+                <!-- Метрика "Статус рекламы": сколько товаров в рекламе, сколько нет. Сворачивается/разворачивается. -->
+                <div class="metrics-panel" id="metricsPanel">
+                    <div class="metrics-panel-header" id="metricsPanelToggle">
+                        <span class="metrics-panel-title">📈 Статус рекламы — метрика</span>
+                        <span class="metrics-panel-arrow" id="metricsPanelArrow">▾</span>
+                    </div>
+                    <div class="metrics-panel-body" id="metricsPanelBody">
+                        <div class="metric-card metric-card-total" data-ad-filter="all" title="Нажмите, чтобы показать только эти товары. Повторное нажатие — сбросить">
+                            <div class="metric-card-value" id="metricTotalCount">0</div>
+                            <div class="metric-card-label">Всего товаров</div>
+                        </div>
+                        <div class="metric-card metric-card-ads-on" data-ad-filter="on" title="Нажмите, чтобы показать только эти товары. Повторное нажатие — сбросить">
+                            <div class="metric-card-value" id="metricAdsOnCount">0</div>
+                            <div class="metric-card-label">В рекламе</div>
+                        </div>
+                        <div class="metric-card metric-card-ads-off" data-ad-filter="off" title="Нажмите, чтобы показать только эти товары. Повторное нажатие — сбросить">
+                            <div class="metric-card-value" id="metricAdsOffCount">0</div>
+                            <div class="metric-card-label">Вне рекламы</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Панель управления над таблицей товаров: настройка видимости/ширины колонок -->
+                <div class="table-toolbar">
+                    <div class="active-filters" id="activeFilters"></div>
+                    <div class="col-settings-wrapper" id="colSettingsWrapper">
+                        <button class="col-settings-btn" id="colSettingsBtn">☰ Скрыть/показать колонки</button>
+                        <div class="col-settings-dropdown" id="colSettingsDropdown">
+                            <div class="theme-panel-title">Видимость колонок таблицы</div>
+                            <div id="colVisibilityList"></div>
+                            <div class="theme-panel-title" style="margin-top:14px;">Общая ширина всех колонок</div>
+                            <div class="col-width-row global-width-row">
+                                <label>Все колонки сразу</label>
+                                <input type="range" id="globalColWidthSlider" min="50" max="200" step="5" value="100">
+                                <span class="cw-val" id="globalColWidthVal">100%</span>
+                            </div>
+                            <div class="theme-panel-title" style="margin-top:14px;">Ширина отдельных колонок</div>
+                            <div id="colWidthList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table id="productsTable">
+                        <thead>
+                            <tr id="productsHeaderRow">
+                                <th data-col="photo" draggable="true"><span class="col-drag-handle">⠿</span>Фото</th>
+                                <th data-col="name" draggable="true"><span class="col-drag-handle">⠿</span>Название товара</th>
+                                <th data-col="artGt" draggable="true"><span class="col-drag-handle">⠿</span>Арт. GiperTeh</th>
+                                <th data-col="artOpt" draggable="true"><span class="col-drag-handle">⠿</span>Арт. ОптДроп</th>
+                                <th data-col="artAve" draggable="true"><span class="col-drag-handle">⠿</span>Арт. Авеопт</th>
+                                <th data-col="artTDrop" draggable="true"><span class="col-drag-handle">⠿</span>Арт. Т-Дроп</th>
+                                <th data-col="artPh1" draggable="true"><span class="col-drag-handle">⠿</span>Арт. Phantom</th>
+                                <th data-col="artPh2" draggable="true"><span class="col-drag-handle">⠿</span>Арт. ДрОпт</th>
+                                <th data-col="priceNew" draggable="true"><span class="col-drag-handle">⠿</span>Цена со скидкой</th>
+                                <th data-col="priceOld" draggable="true"><span class="col-drag-handle">⠿</span>Старая цена</th>
+                                <th data-col="collab" draggable="true"><span class="col-drag-handle">⠿</span>Сотрудничество</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr><td colspan="11" style="text-align: center; padding: 40px; color: var(--text-color-muted);">Загрузка базы данных КЦ...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="load-sentinel" id="loadMoreSentinel"></div>
+                <div class="table-footer" id="tableFooter">
+                    <span id="tableFooterText"></span>
+                    <button class="load-more-btn" id="loadMoreBtn" type="button" style="display:none;">Показать ещё</button>
+                </div>
+                <div class="back-to-top-wrap"><button class="back-to-top" id="backToTop" type="button" title="Наверх">↑</button></div>
+            </div>
+
+            <div class="raw-sheet-view-wrapper" id="rawSheetView" style="display:none;">
+                <div class="raw-sheet-header-bar">
+                    <span class="rs-title" id="rawSheetTitle">Лист</span>
+                    <div class="rs-width-control" id="rawSheetWidthControl">
+                        <label>Ширина колонок</label>
+                        <input type="range" id="rawColWidthSlider" min="50" max="200" step="5" value="100">
+                        <span class="cw-val" id="rawColWidthVal">100%</span>
+                    </div>
+                    <button class="rs-back-btn" id="rawSheetBackBtn">← К товарам</button>
+                </div>
+                <div id="rawSheetContent"><div class="raw-sheet-loading">Загрузка листа...</div></div>
+            </div>
+
+            <div class="description-sidebar desc-pos-right" id="descriptionSidebar">
+                <div class="resizer" id="descResizer"></div>
+                <div class="desc-header">
+                    <div class="desc-title" id="descProductTitle">Сведения</div>
+                    <button class="close-desc-btn" id="closeDescBtn">×</button>
+                </div>
+                <div class="desc-content" id="descriptionText"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="theme-panel" id="themePanel">
+        <div class="theme-panel-title">Положение меню сведений</div>
+        <div class="font-controls" style="margin-bottom: 15px;">
+            <button class="font-btn" id="posLeftBtn">Слева</button>
+            <button class="font-btn" id="posRightBtn">Справа</button>
+        </div>
+
+        <div class="theme-panel-title">Цвет заднего фона</div>
+        <div class="color-picker-wrapper" style="margin-bottom: 15px;">
+            <input type="color" id="themeColor1" class="color-picker" value="#1a1d24">
+            <input type="color" id="themeColor2" class="color-picker" value="#23262d">
+        </div>
+        <div class="theme-panel-title">Размер текста</div>
+        <div class="font-controls">
+            <button class="font-btn" id="fontDecrease">A- Меньше</button>
+            <button class="font-btn" id="fontIncrease">A+ Больше</button>
+        </div>
+
+        <div class="theme-panel-section">
+            <button class="reset-settings-btn" id="resetSettingsBtn">Сбросить настройки интерфейса</button>
+        </div>
+    </div>
+
+    <script>
+        const spreadsheetID = '12ytL-ou5GyNCX0sMag7kqHUNPOrzPmKet-hJsLfUuEo';
+        const sheetName = 'Товары GiperTeh';
+
+        // URL Apps Script Web App — ОБЯЗАТЕЛЬНО замени на свой после развёртывания
+        // (см. инструкцию в файле Code.gs). Без этого вкладка "Другие листы" не заработает.
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxhwRMbok5OYxcMpxfP9Uw0v7PxaDEa6pW0m0D5Aa-wGUSx1ERMa1J3SnYt5mtCXoqE/exec';
+
+        let currentData = [];
+        let selectedRowId = null;
+
+        // ===================== v6: состояние ленивой подгрузки, поиска и фильтров =====================
+        // Сколько товаров дорисовывать за один раз при прокрутке (можно поменять: 10, 20, 30...).
+        const PAGE_SIZE = 20;
+        const CACHE_KEY = 'products_v9';
+        let LITE_OK = true, lastReqLite = false;   // быстрый режим: без колонки «Описание» (она подгружается при открытии товара)
+        const SYSTEM_SHEETS = ['logi'];            // системные листы: не показываем в "Других листах"
+        const itemsById = new Map();               // id -> товар (быстрый доступ без перебора)
+        const artIndex = new Map(), stemIndex = new Map(), baseIndex = new Map();
+        const searchIndex = new Map();             // id -> строка для поиска (название + все артикулы)
+        let viewData = [];                         // текущий список, который показывает таблица
+        let renderedCount = 0;                     // сколько строк уже нарисовано
+        let viewMode = { items: null, label: '' }; // items: null = все товары, иначе результаты поиска
+        let adFilter = 'all';                      // 'all' | 'on' | 'off' (фильтр по статусу рекламы)
+        let searchMatches = [];
+        let activeDropdownIndex = -1;
+        let lastDataSig = '';
+        let lastFetchTs = 0;
+        let recentProducts = [];
+        try { recentProducts = JSON.parse(localStorage.getItem('recent_viewed_items') || '[]'); } catch (e) { recentProducts = [];
+        }
+        // Подчищаем историю от возможных старых дублей (если товар встречается несколько раз —
+        // оставляем только самое первое (самое новое) вхождение) и обрезаем до 5 записей.
+        {
+            const seenIds = new Set();
+            recentProducts = recentProducts.filter(p => {
+                if (!p || seenIds.has(p.id)) return false;
+                seenIds.add(p.id);
+                return true;
+            }).slice(0, 5);
+            localStorage.setItem('recent_viewed_items', JSON.stringify(recentProducts));
+        }
+
+        const tableBody = document.getElementById('tableBody');
+        const searchInput = document.getElementById('searchInput');
+        const searchDropdown = document.getElementById('searchDropdown');
+        const searchClearBtn = document.getElementById('searchClearBtn');
+        const lastUpdateText = document.getElementById('lastUpdate');
+        const syncManualBtn = document.getElementById('syncManualBtn');
+        const descriptionSidebar = document.getElementById('descriptionSidebar');
+        const descriptionText = document.getElementById('descriptionText');
+        const descProductTitle = document.getElementById('descProductTitle');
+        const mainContentArea = document.getElementById('mainContentArea');
+        const closeDescBtn = document.getElementById('closeDescBtn');
+        const themeSettingsBtn = document.getElementById('themeSettingsBtn');
+        const themePanel = document.getElementById('themePanel');
+        const themeColor1 = document.getElementById('themeColor1');
+        const themeColor2 = document.getElementById('themeColor2');
+        const fontDecreaseBtn = document.getElementById('fontDecrease');
+        const fontIncreaseBtn = document.getElementById('fontIncrease');
+        const recentToggle = document.getElementById('recentToggle');
+        const recentDropdown = document.getElementById('recentDropdown');
+        const posLeftBtn = document.getElementById('posLeftBtn');
+        const posRightBtn = document.getElementById('posRightBtn');
+        const descResizer = document.getElementById('descResizer');
+
+        // --- новые элементы: другие листы, видимость/ширина колонок ---
+        const productsTabBtn = document.getElementById('productsTabBtn');
+        const otherSheetsWrapper = document.getElementById('otherSheetsWrapper');
+        const otherSheetsToggle = document.getElementById('otherSheetsToggle');
+        const otherSheetsList = document.getElementById('otherSheetsList');
+        const productsView = document.getElementById('productsView');
+        const rawSheetView = document.getElementById('rawSheetView');
+        const rawSheetTitle = document.getElementById('rawSheetTitle');
+        const rawSheetContent = document.getElementById('rawSheetContent');
+        const rawSheetBackBtn = document.getElementById('rawSheetBackBtn');
+        const rawColWidthSlider = document.getElementById('rawColWidthSlider');
+        const rawColWidthVal = document.getElementById('rawColWidthVal');
+        const productsTable = document.getElementById('productsTable');
+        const productsHeaderRow = document.getElementById('productsHeaderRow');
+        const colVisibilityList = document.getElementById('colVisibilityList');
+        const colWidthList = document.getElementById('colWidthList');
+        const globalColWidthSlider = document.getElementById('globalColWidthSlider');
+        const globalColWidthVal = document.getElementById('globalColWidthVal');
+        const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+
+        // --- v6: вход, меню пользователя, подгрузка ---
+        const authOverlay = document.getElementById('authOverlay');
+        const authForm = document.getElementById('authForm');
+        const authLoginInput = document.getElementById('authLogin');
+        const authPasswordInput = document.getElementById('authPassword');
+        const authPassToggle = document.getElementById('authPassToggle');
+        const authRemember = document.getElementById('authRemember');
+        const authError = document.getElementById('authError');
+        const authSubmit = document.getElementById('authSubmit');
+        const authCheckingText = document.getElementById('authCheckingText');
+        const authRetryText = document.getElementById('authRetryText');
+        const authRetryBtn = document.getElementById('authRetryBtn');
+        const authRetryOther = document.getElementById('authRetryOther');
+        const userWrapper = document.getElementById('userWrapper');
+        const userAvatar = document.getElementById('userAvatar');
+        const userMenu = document.getElementById('userMenu');
+        const userMenuName = document.getElementById('userMenuName');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const sentinel = document.getElementById('loadMoreSentinel');
+        const tableFooterText = document.getElementById('tableFooterText');
+        const loadMoreBtn = document.getElementById('loadMoreBtn');
+        const backToTopBtn = document.getElementById('backToTop');
+        const activeFiltersEl = document.getElementById('activeFilters');
+
+        // --- настройка колонок: выпадающее меню "Скрыть/показать колонки" над таблицей ---
+        const colSettingsWrapper = document.getElementById('colSettingsWrapper');
+        const colSettingsBtn = document.getElementById('colSettingsBtn');
+        const colSettingsDropdown = document.getElementById('colSettingsDropdown');
+
+        // --- метрика "Статус рекламы": сворачиваемая панель ---
+        const metricsPanel = document.getElementById('metricsPanel');
+        const metricsPanelToggle = document.getElementById('metricsPanelToggle');
+        const metricTotalCount = document.getElementById('metricTotalCount');
+        const metricAdsOnCount = document.getElementById('metricAdsOnCount');
+        const metricAdsOffCount = document.getElementById('metricAdsOffCount');
+
+        // ===================== Позиционирование "плавающих" выпадающих списков =====================
+        // Поиск, "Недавно" и "Другие листы" переведены на position:fixed, чтобы они гарантированно
+        // отображались поверх всего интерфейса (раньше из-за backdrop-filter/position:sticky у их
+        // родителей создавался отдельный контекст наложения, и список товаров мог перекрывать их,
+        // несмотря на большой z-index). Так как position:fixed не привязан к родителю через CSS,
+        // координаты вычисляем в JS относительно элемента-кнопки каждый раз при открытии.
+
+        // Открывает список под полем поиска (растягивая его по ширине поля)
+        function positionDropdownBelow(dropdownEl, anchorEl, opts = {}) {
+            const rect = anchorEl.getBoundingClientRect();
+            dropdownEl.style.top = (rect.bottom + (opts.gap || 5)) + 'px';
+            dropdownEl.style.left = rect.left + 'px';
+            dropdownEl.style.width = rect.width + 'px';
+            dropdownEl.style.right = '';
+            dropdownEl.style.bottom = '';
+        }
+
+        // Открывает список сбоку от пункта меню в сайдбаре (справа от иконки)
+        function positionDropdownBeside(dropdownEl, anchorEl) {
+            const rect = anchorEl.getBoundingClientRect();
+            dropdownEl.style.left = (rect.right + 1) + 'px';
+            dropdownEl.style.top = rect.top + 'px';
+            dropdownEl.style.right = '';
+            dropdownEl.style.bottom = '';
+        }
+
+        // Список колонок основной таблицы товаров (ключ data-col -> подпись)
+        const PRODUCT_COLUMNS = [
+            { key: 'photo',    label: 'Фото' },
+            { key: 'name',     label: 'Название товара' },
+            { key: 'artGt',    label: 'Арт. GiperTeh' },
+            { key: 'artOpt',   label: 'Арт. ОптДроп' },
+            { key: 'artAve',   label: 'Арт. Авеопт' },
+            { key: 'artTDrop', label: 'Арт. Т-Дроп' },
+            { key: 'artPh1',   label: 'Арт. Phantom' },
+            { key: 'artPh2',   label: 'Арт. ДрОпт' },
+            { key: 'priceNew', label: 'Цена со скидкой' },
+            { key: 'priceOld', label: 'Старая цена' },
+            { key: 'collab',   label: 'Сотрудничество' }
+        ];
+
+        let colVisibility = {};
+        try { colVisibility = JSON.parse(localStorage.getItem('g_col_visibility') || '{}'); } catch (e) { colVisibility = {}; }
+        let colWidths = {};
+        try { colWidths = JSON.parse(localStorage.getItem('g_col_widths') || '{}'); } catch (e) { colWidths = {}; }
+
+        // Базовая (естественная) ширина каждой колонки в px — используется как 100% для общего
+        // ползунка "Общая ширина всех колонок", когда у колонки нет собственной заданной ширины.
+        const DEFAULT_COL_WIDTH = { photo: 80, name: 260, artGt: 120, artOpt: 120, artAve: 120, artTDrop: 120, artPh1: 120, artPh2: 160, priceNew: 130, priceOld: 110, collab: 140 };
+
+        // Общий масштаб ширины всех колонок сразу (в процентах, 100% = обычный размер).
+        // Позволяет одним ползунком сделать все колонки уже или шире, не трогая каждую по отдельности.
+        let globalColWidthScale = parseInt(localStorage.getItem('g_col_width_scale')) || 100;
+
+        // Порядок колонок (для перетаскивания мышью в перечне товаров), сохраняется между перезагрузками
+        let colOrder = [];
+        try { colOrder = JSON.parse(localStorage.getItem('g_col_order') || '[]'); } catch (e) { colOrder = []; }
+        // Подчищаем сохранённый порядок от неизвестных ключей и достраиваем недостающие колонки в конец
+        colOrder = colOrder.filter(k => PRODUCT_COLUMNS.some(c => c.key === k));
+        PRODUCT_COLUMNS.forEach((c, i) => { if (!colOrder.includes(c.key)) { const p = i > 0 ? colOrder.indexOf(PRODUCT_COLUMNS[i - 1].key) : -1; colOrder.splice(p + 1, 0, c.key); } });
+
+        let knownProductHeaders = [];
+        try { knownProductHeaders = JSON.parse(localStorage.getItem('g_known_headers') || '[]'); } catch (e) { knownProductHeaders = []; }
+
+        // Колонки, которые недавно появились в таблице и до сих пор отмечены как "Новое".
+        // В отличие от knownProductHeaders (это просто "когда-либо виденные" заголовки),
+        // этот список переживает перезагрузку страницы и повторные синхронизации — пометка
+        // "Новое" не пропадает после первого же обновления, а остаётся, пока пользователь
+        // сам её не уберёт (кнопкой "Понятно" в карточке товара) или сбросит настройки.
+        let itemMarks = {}; try { itemMarks = JSON.parse(localStorage.getItem('g_item_marks') || '{}'); } catch (e) { itemMarks = {}; }
+        let stillNewHeaders = [];
+        try { stillNewHeaders = JSON.parse(localStorage.getItem('g_still_new_headers') || '[]'); } catch (e) { stillNewHeaders = []; }
+
+        let currentMode = 'products'; // 'products' | 'rawSheet'
+        let otherSheetsCache = null, sheetListPromise = null, currentSheetName = null, pendingHashProduct = null;
+
+        let descPosition = localStorage.getItem('g_desc_pos') || 'right';
+        let descWidth = parseInt(localStorage.getItem('g_desc_width')) || 380;
+
+        function applyDescSidebarSettings() {
+            document.documentElement.style.setProperty('--desc-sidebar-width', descWidth + 'px');
+            if (descPosition === 'left') {
+                descriptionSidebar.classList.remove('desc-pos-right');
+                descriptionSidebar.classList.add('desc-pos-left');
+                posLeftBtn.style.background = 'var(--accent-blue)';
+                posLeftBtn.style.borderColor = 'var(--accent-blue)';
+                posRightBtn.style.background = '#1a1d24';
+                posRightBtn.style.borderColor = 'var(--border-color)';
+                if (descriptionSidebar.classList.contains('active')) {
+                    mainContentArea.classList.remove('pushed-right');
+                    mainContentArea.classList.add('pushed-left');
+                }
+            } else {
+                descriptionSidebar.classList.remove('desc-pos-left');
+                descriptionSidebar.classList.add('desc-pos-right');
+                posRightBtn.style.background = 'var(--accent-blue)';
+                posRightBtn.style.borderColor = 'var(--accent-blue)';
+                posLeftBtn.style.background = '#1a1d24';
+                posLeftBtn.style.borderColor = 'var(--border-color)';
+                if (descriptionSidebar.classList.contains('active')) {
+                    mainContentArea.classList.remove('pushed-left');
+                    mainContentArea.classList.add('pushed-right');
+                }
+            }
+            localStorage.setItem('g_desc_pos', descPosition);
+        }
+        applyDescSidebarSettings();
+
+        posLeftBtn.addEventListener('click', () => { descPosition = 'left'; applyDescSidebarSettings(); });
+        posRightBtn.addEventListener('click', () => { descPosition = 'right'; applyDescSidebarSettings(); });
+
+        let isResizing = false;
+        let startX, startWidth;
+        descResizer.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            startX = e.clientX;
+            startWidth = parseInt(getComputedStyle(descriptionSidebar).width, 10);
+            descriptionSidebar.style.transition = 'none';
+            mainContentArea.style.transition = 'none';
+            descResizer.classList.add('active');
+            document.body.style.cursor = 
+            'ew-resize';
+            document.body.style.userSelect = 'none';
+        });
+        document.addEventListener('mousemove', (e) => {
+            if (!isResizing) return;
+            let newWidth;
+            if (descPosition === 'right') {
+                newWidth = startWidth - (e.clientX - startX);
+            } else {
+                newWidth = 
+                startWidth + (e.clientX - startX);
+            }
+            if (newWidth >= 300 && newWidth <= 900) { 
+                descWidth = newWidth;
+                document.documentElement.style.setProperty('--desc-sidebar-width', descWidth + 'px');
+            }
+        });
+        document.addEventListener('mouseup', () => {
+            if (isResizing) {
+                isResizing = false;
+                descriptionSidebar.style.transition = '';
+                mainContentArea.style.transition = '';
+                descResizer.classList.remove('active');
+             
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                localStorage.setItem('g_desc_width', descWidth);
+            }
+        });
+        let currentFontSize = parseInt(localStorage.getItem('g_font_size')) || 14;
+        
+        function updateFontSize() {
+            document.documentElement.style.setProperty('--base-font-size', currentFontSize + 'px');
+            localStorage.setItem('g_font_size', currentFontSize);
+        }
+        updateFontSize();
+        fontDecreaseBtn.addEventListener('click', () => {
+            if (currentFontSize > 10) { currentFontSize -= 1; updateFontSize(); }
+        });
+        fontIncreaseBtn.addEventListener('click', () => {
+            if (currentFontSize < 24) { currentFontSize += 1; updateFontSize(); }
+        });
+
+        // ===================== Видимость и ширина колонок таблицы товаров =====================
+        function saveColVisibility() { localStorage.setItem('g_col_visibility', JSON.stringify(colVisibility)); }
+        function saveColWidths() { localStorage.setItem('g_col_widths', JSON.stringify(colWidths)); }
+
+        function applyColumnSettings() {
+            PRODUCT_COLUMNS.forEach(col => {
+                const hidden = colVisibility[col.key] === false;
+                const cells = productsTable.querySelectorAll(`[data-col="${col.key}"]`);
+                cells.forEach(cell => cell.classList.toggle('col-hidden', hidden));
+
+                // Итоговая ширина = (заданная пользователем ширина колонки, либо базовая по умолчанию)
+                // умноженная на общий масштаб (глобальный ползунок "Общая ширина всех колонок").
+                const baseWidth = colWidths[col.key] || DEFAULT_COL_WIDTH[col.key] || 120;
+                const width = Math.round(baseWidth * (globalColWidthScale / 100));
+                const th = productsTable.querySelector(`th[data-col="${col.key}"]`);
+                if (th) { th.style.width = width + 'px'; th.style.minWidth = width + 'px'; th.style.maxWidth = width + 'px'; }
+                cells.forEach(cell => {
+                    if (cell.tagName === 'TD') { cell.style.maxWidth = width + 'px'; cell.style.width = width + 'px'; }
+                });
+            });
+            applyColumnOrder();
+        }
+
+        // Переставляет <th> в заголовке и <td> в каждой строке тела таблицы согласно
+        // сохранённому порядку colOrder, чтобы порядок не сбивался после перезагрузки страницы.
+        function applyColumnOrder() {
+            const headerCells = {};
+            productsHeaderRow.querySelectorAll('th[data-col]').forEach(th => { headerCells[th.dataset.col] = th; });
+            colOrder.forEach(key => { if (headerCells[key]) productsHeaderRow.appendChild(headerCells[key]); });
+
+            productsTable.querySelectorAll('#tableBody tr').forEach(tr => {
+                const cells = {};
+                tr.querySelectorAll('td[data-col]').forEach(td => { cells[td.dataset.col] = td; });
+                colOrder.forEach(key => { if (cells[key]) tr.appendChild(cells[key]); });
+            });
+        }
+
+        function saveColOrder() { localStorage.setItem('g_col_order', JSON.stringify(colOrder)); }
+
+        // --- Drag-and-drop перетаскивание колонок (только в перечне товаров) ---
+        let dragSrcKey = null;
+        function initColumnDragAndDrop() {
+            const headers = productsHeaderRow.querySelectorAll('th[data-col]');
+            headers.forEach(th => {
+                th.addEventListener('dragstart', (e) => {
+                    dragSrcKey = th.dataset.col;
+                    th.classList.add('col-dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    try { e.dataTransfer.setData('text/plain', dragSrcKey); } catch (err) {}
+                });
+                th.addEventListener('dragend', () => {
+                    th.classList.remove('col-dragging');
+                    productsHeaderRow.querySelectorAll('th').forEach(h => h.classList.remove('col-drag-over'));
+                });
+                th.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (th.dataset.col !== dragSrcKey) th.classList.add('col-drag-over');
+                });
+                th.addEventListener('dragleave', () => th.classList.remove('col-drag-over'));
+                th.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    th.classList.remove('col-drag-over');
+                    const targetKey = th.dataset.col;
+                    if (!dragSrcKey || dragSrcKey === targetKey) return;
+                    const fromIdx = colOrder.indexOf(dragSrcKey);
+                    const toIdx = colOrder.indexOf(targetKey);
+                    if (fromIdx === -1 || toIdx === -1) return;
+                    colOrder.splice(fromIdx, 1);
+                    colOrder.splice(toIdx, 0, dragSrcKey);
+                    saveColOrder();
+                    applyColumnOrder();
+                    buildColumnSettingsUI();
+                });
+            });
+        }
+        initColumnDragAndDrop();
+
+        function buildColumnSettingsUI() {
+            colVisibilityList.innerHTML = '';
+            colWidthList.innerHTML = '';
+            PRODUCT_COLUMNS.forEach(col => {
+                const isVisible = colVisibility[col.key] !== false;
+
+                // --- переключатель видимости ---
+                const row = document.createElement('div');
+                row.className = 'col-toggle-row';
+                const checkboxId = 'colvis_' + col.key;
+                row.innerHTML = `<input type="checkbox" id="${checkboxId}" ${isVisible ? 'checked' : ''}><label for="${checkboxId}">${col.label}</label>`;
+                row.querySelector('input').addEventListener('change', (e) => {
+                    colVisibility[col.key] = e.target.checked;
+                    saveColVisibility();
+                    applyColumnSettings();
+                });
+                colVisibilityList.appendChild(row);
+
+                // --- слайдер ширины: можно как расширять, так и делать заметно уже стандартной —
+                // при сужении текст переносится на следующую строку (не обрезается) ---
+                const widthVal = colWidths[col.key] || 0;
+                const wRow = document.createElement('div');
+                wRow.className = 'col-width-row';
+                wRow.innerHTML = `<label>${col.label}</label><input type="range" min="0" max="500" step="10" value="${widthVal}"><span class="cw-val">${widthVal ? widthVal + 'px' : 'авто'}</span>`;
+                const slider = wRow.querySelector('input');
+                const valSpan = wRow.querySelector('.cw-val');
+                slider.addEventListener('input', (e) => {
+                    const v = parseInt(e.target.value);
+                    valSpan.textContent = v ? v + 'px' : 'авто';
+                    colWidths[col.key] = v || null;
+                    if (!v) delete colWidths[col.key];
+                    saveColWidths();
+                    applyColumnSettings();
+                });
+                colWidthList.appendChild(wRow);
+            });
+        }
+        buildColumnSettingsUI();
+        applyColumnSettings();
+
+        // --- Общий ползунок "Общая ширина всех колонок" — масштабирует ширину сразу всех колонок ---
+        globalColWidthSlider.value = globalColWidthScale;
+        globalColWidthVal.textContent = globalColWidthScale + '%';
+        globalColWidthSlider.addEventListener('input', (e) => {
+            globalColWidthScale = parseInt(e.target.value);
+            globalColWidthVal.textContent = globalColWidthScale + '%';
+            localStorage.setItem('g_col_width_scale', globalColWidthScale);
+            applyColumnSettings();
+        });
+
+        resetSettingsBtn.addEventListener('click', () => {
+            if (!confirm('Сбросить все настройки интерфейса (цвет фона, размер текста, ширина/видимость/порядок колонок, положение панели сведений, состояние метрики, пометки "Новое")?')) return;
+            ['g_desc_pos','g_desc_width','g_font_size','g_c1','g_c2','g_col_visibility','g_col_widths','g_col_order','g_col_width_scale','g_known_headers','g_still_new_headers','g_metrics_collapsed','g_raw_col_width_scale'].forEach(k => localStorage.removeItem(k));
+            location.reload();
+        });
+
+        // ===================== Копирование артикула =====================
+        function copyToClipboard(text, btnEl) {
+            const doFeedback = () => {
+                if (!btnEl) return;
+                btnEl.classList.add('copied');
+                const original = btnEl.textContent;
+                btnEl.textContent = '✓';
+                setTimeout(() => { btnEl.classList.remove('copied'); btnEl.textContent = original; }, 1200);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(doFeedback).catch(() => fallbackCopy(text, doFeedback));
+            } else {
+                fallbackCopy(text, doFeedback);
+            }
+        }
+        function fallbackCopy(text, cb) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            if (cb) cb();
+        }
+
+
+        function makeLinksClickable(text) {
+            if (text === null || text === undefined || text === '') return '';
+            let str = String(text);
+
+            // 1. Распознавание Markdown: [ТЕСТ15](https://...) -> преобразует в кликабельное слово ТЕСТ15
+            str = str.replace(/\[([^\]]+)\]\((https?:\/\/[^\s\)]+)\)/gim, `<a href="$2" target="_blank" style="color: var(--accent-blue); text-decoration: underline; font-weight: bold;"
+            onclick="event.stopPropagation()">$1</a>`);
+
+            // 2. Замена сырых ссылок, которые еще не переведены в тег <a>
+            const parts = str.split(/(<a\b[^>]*>.*?<\/a>)/i);
+            for (let i = 0; i < parts.length; i++) {
+                if (!parts[i].toLowerCase().startsWith('<a')) {
+                    parts[i] = parts[i].replace(/(https?:\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/gim, `<a href="$1" target="_blank" style="color: var(--accent-blue); text-decoration: underline; font-weight: bold;" onclick="event.stopPropagation()">$1</a>`);
+                }
+            }
+            return parts.join('');
+        }
+
+        function extractCleanUrl(cellValue) {
+            if (!cellValue) return '';
+            const stringValue = String(cellValue).trim();
+            const match = stringValue.match(/(https?:\/\/[^\s"'\)]+)/);
+            return match ? match[0] : stringValue;
+        }
+
+        // Если значение ячейки заканчивается пометкой "(ctrl)" — например "GTH-2201 (ctrl)" —
+        // это значит, что текст нужно показывать с кнопкой копирования, как у артикулов.
+        // Сама пометка "(ctrl)" в интерфейсе не отображается и не копируется — копируется
+        // только сам текст без неё. Применяется и в свойствах товара, и в произвольных листах.
+        const CTRL_MARKER_RE = /\s*\(ctrl\)\s*$/i;
+        function stripCtrlMarker(value) {
+            const str = String(value);
+            const hasCtrlMarker = CTRL_MARKER_RE.test(str);
+            const cleanText = hasCtrlMarker ? str.replace(CTRL_MARKER_RE, '').trim() : str;
+            return { hasCtrlMarker, cleanText };
+        }
+
+        // Строит HTML значения поля: если в исходном тексте была пометка "(ctrl)",
+        // показывает текст (без пометки) с кнопкой копирования рядом — точно как у артикулов.
+        // Иначе — просто кликабельный текст без кнопки.
+        function valueWithCtrlCopyHTML(rawValue) {
+            const { hasCtrlMarker, cleanText } = stripCtrlMarker(rawValue);
+            if (!hasCtrlMarker || !cleanText) return makeLinksClickable(rawValue);
+            const clickable = makeLinksClickable(cleanText);
+            // Текст, который копируется, кладём в data-атрибут (а не в onclick), чтобы переносы
+            // строк, кавычки и другие спецсимволы не ломали обработчик клика — это особенно
+            // важно для многострочных шаблонов (СМС-сообщения и т.п.) в произвольных листах.
+            const dataEscaped = cleanText.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return `<span class="article-row-value">${clickable}<span class="copy-art-btn" title="Скопировать" data-copy-text="${dataEscaped}" onclick="event.stopPropagation(); copyToClipboard(this.getAttribute('data-copy-text'), this);">⧉</span></span>`;
+        }
+
+        function updateBackground() {
+            document.documentElement.style.setProperty('--bg-color-1', themeColor1.value);
+            document.documentElement.style.setProperty('--bg-color-2', themeColor2.value);
+            localStorage.setItem('g_c1', themeColor1.value);
+            localStorage.setItem('g_c2', themeColor2.value);
+      
+        }
+        if (localStorage.getItem('g_c1')) {
+            themeColor1.value = localStorage.getItem('g_c1');
+            themeColor2.value = localStorage.getItem('g_c2');
+            updateBackground();
+        }
+        themeColor1.addEventListener('input', updateBackground);
+        themeColor2.addEventListener('input', updateBackground);
+        themeSettingsBtn.addEventListener('click', () => themePanel.classList.toggle('active'));
+
+        // ===================== Сворачиваемая панель метрики "Статус рекламы" =====================
+        let metricsCollapsed = localStorage.getItem('g_metrics_collapsed') === '1';
+        function applyMetricsCollapsedState() {
+            metricsPanel.classList.toggle('collapsed', metricsCollapsed);
+        }
+        applyMetricsCollapsedState();
+        metricsPanelToggle.addEventListener('click', () => {
+            metricsCollapsed = !metricsCollapsed;
+            localStorage.setItem('g_metrics_collapsed', metricsCollapsed ? '1' : '0');
+            applyMetricsCollapsedState();
+        });
+
+        // Подсчитывает, сколько товаров находится в рекламе ("Да") и сколько вне рекламы ("Нет"/пусто),
+        // по колонке "Статус рекламы" (поле с меткой, содержащей "статус" и "реклам").
+        function updateAdMetrics(data) {
+            let onCount = 0, offCount = 0;
+            data.forEach(item => { if (item.adOn === undefined ? isAdOn(item) : item.adOn) onCount++; else offCount++; });
+            metricTotalCount.textContent = data.length;
+            metricAdsOnCount.textContent = onCount;
+            metricAdsOffCount.textContent = offCount;
+        }
+
+        // ===================== Выпадающее меню "Скрыть/показать колонки" =====================
+        colSettingsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            colSettingsDropdown.classList.toggle('show');
+        });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.col-settings-wrapper')) colSettingsDropdown.classList.remove('show');
+        });
+
+        function fetchSheetData(silent) {
+            if (!auth) return;
+            if (!silent) {
+                lastUpdateText.textContent = "Обновление...";
+                lastUpdateText.style.color = "#f5a623";
+            }
+            const oldScript = document.getElementById('google-sheets-jsonp');
+            if (oldScript) oldScript.remove();
+            const script = document.createElement('script');
+            script.id = 'google-sheets-jsonp';
+            script.onerror = () => {
+                lastUpdateText.textContent = "Ошибка сети";
+                lastUpdateText.style.color = "#f87171";
+                showLoadErrorIfEmpty();
+            };
+            lastReqLite = LITE_OK;
+            script.src = `https://docs.google.com/spreadsheets/d/${spreadsheetID}/gviz/tq?tqx=responseHandler:googleDocCallback&headers=1&sheet=${encodeURIComponent(sheetName)}${LITE_OK ? `&tq=${encodeURIComponent('select A,B,C,D,E,F,G,H,I,J,K,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z')}` : ''}&cb=${Date.now()}`;
+            document.body.appendChild(script);
+        }
+
+        function showLoadErrorIfEmpty() {
+            if (currentData.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:40px; color:#f87171;">Не удалось загрузить базу. Проверьте интернет и нажмите «Обновить базу».</td></tr>';
+                updateTableFooter();
+            }
+        }
+
+        function showSkeleton() {
+            let html = '';
+            for (let i = 0; i < 8; i++) {
+                html += '<tr class="skeleton-row"><td colspan="11"><div class="sk-row"><span class="sk-img"></span><span class="sk-line w60"></span><span class="sk-line w20"></span></div></td></tr>';
+            }
+            tableBody.innerHTML = html;
+            tableFooterText.textContent = '';
+            loadMoreBtn.style.display = 'none';
+        }
+
+        // ---------- вспомогательное ----------
+        function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+        function quickHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) { h = ((h << 5) + h + str.charCodeAt(i)) | 0; } return h + ':' + str.length; }
+        function normalizeText(s) { return String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е'); }
+
+        // ---------- локальный кэш (IndexedDB): при повторном открытии список появляется мгновенно ----------
+        function idbOpen() {
+            return new Promise((resolve, reject) => {
+                try {
+                    const req = indexedDB.open('giperteh_kc', 1);
+                    req.onupgradeneeded = () => { req.result.createObjectStore('kv'); };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                } catch (e) { reject(e); }
+            });
+        }
+        function idbGet(key) {
+            return idbOpen().then(db => new Promise(resolve => {
+                const r = db.transaction('kv').objectStore('kv').get(key);
+                r.onsuccess = () => { db.close(); resolve(r.result); };
+                r.onerror = () => { db.close(); resolve(undefined); };
+            })).catch(() => undefined);
+        }
+        function idbSet(key, val) {
+            return idbOpen().then(db => new Promise(resolve => {
+                const tx = db.transaction('kv', 'readwrite');
+                tx.objectStore('kv').put(val, key);
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onerror = () => { db.close(); resolve(false); };
+            })).catch(() => false);
+        }
+        function idbDel(key) {
+            return idbOpen().then(db => new Promise(resolve => {
+                const tx = db.transaction('kv', 'readwrite');
+                tx.objectStore('kv').delete(key);
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onerror = () => { db.close(); resolve(false); };
+            })).catch(() => false);
+        }
+
+        function isAdOn(item) {
+            const adField = (item.fields || []).find(f => {
+                const lbl = (f.label || '').toLowerCase();
+                return lbl.includes('статус') && lbl.includes('реклам');
+            });
+            const raw = adField ? String(adField.value || '').trim().toLowerCase() : '';
+            return raw === 'да' || raw === 'yes' || raw === 'true' || raw === '1';
+        }
+
+        function buildSearchIndex() {
+            searchIndex.clear(); artIndex.clear(); stemIndex.clear(); baseIndex.clear();
+            currentData.forEach(i => {
+                [i.artGt, i.artOpt, i.artAve, i.artTDrop, i.artPh1, i.artPh2].forEach(v => {
+                    String(v || '').split(/[,;\n]+/).concat(String(v || '')).forEach(p => { const k = artKey(p); if (k && !artIndex.has(k)) artIndex.set(k, i); });
+                });
+                i._base = baseOf(i.name); const sv = stemsOf(i.name); i._stems = sv.core; i._adj = sv.adj;
+                if (i._base.length >= 6) { if (!baseIndex.has(i._base)) baseIndex.set(i._base, []); baseIndex.get(i._base).push(i); }
+                i._stems.forEach(s => { if (!stemIndex.has(s)) stemIndex.set(s, []); stemIndex.get(s).push(i); });
+            });
+            currentData.forEach(i => searchIndex.set(i.id, normalizeText([i.name, i.artGt, i.artOpt, i.artAve, i.artTDrop, i.artPh1, i.artPh2].join(' '))));
+        }
+
+        // Принимает разобранные товары (из сети или из кэша), обновляет все индексы и перерисовывает
+        // таблицу, СОХРАНЯЯ текущий вид (результаты поиска, фильтр, сколько строк уже подгружено).
+        // ---- Пометки «NEW»: новый товар / новый артикул / новое значение в строке ----
+        function trackChanges(items, detect) {
+            let snap = null; try { snap = JSON.parse(localStorage.getItem('g_item_snap') || 'null'); } catch (e) {}
+            const next = {}, subCnt = {}, added = []; let prevKey = '';
+            items.forEach(i => {
+                let k = String(i.artGt || i.artOpt || i.name || '').trim();
+                if (!String(i.name).trim() || i.name === 'Без названия') { subCnt[prevKey] = (subCnt[prevKey] || 0) + 1; k = 'sub:' + prevKey + ':' + subCnt[prevKey]; } else prevKey = k;
+                while (next[k]) k += '#';
+                i._key = k;
+                const artSig = quickHash([i.artGt, i.artOpt, i.artAve, i.artTDrop, i.artPh1, i.artPh2].join('|'));
+                const fSig = quickHash((i.fields || []).map(f => (f.idx === 11 || /статус/i.test(f.label) && /реклам/i.test(f.label)) ? '' : String(f.value)).join('|'));
+                next[k] = [artSig, fSig];
+                if (detect && snap) {
+                    const p = snap[k];
+                    if (!p) added.push([k, 'Новый товар']);
+                    else if (p[0] !== artSig) itemMarks[k] = 'Новый артикул';
+                    else if (p[1] !== fSig) itemMarks[k] = 'Изменено в строке';
+                }
+            });
+            if (added.length <= 300) added.forEach(a => { itemMarks[a[0]] = a[1]; });   // массовый импорт не засоряем пометками
+            Object.keys(itemMarks).forEach(k => { if (!next[k]) delete itemMarks[k]; });
+            items.forEach(i => { i._mark = itemMarks[i._key] || null; });
+            if (detect) { try { localStorage.setItem('g_item_snap', JSON.stringify(next)); localStorage.setItem('g_item_marks', JSON.stringify(itemMarks)); } catch (e) {} }
+        }
+        function markBadge(t) { return `<span class="item-mark" title="Изменение в таблице">NEW · ${escHtml(t)}</span>`; }
+
+        // ---- Ленивая подгрузка описания одного товара ----
+        let __dn = 0;
+        function loadDesc(item, done) {
+            const fn = '__gd' + (++__dn), sc = document.createElement('script');
+            const clean = () => { delete window[fn]; sc.remove(); };
+            window[fn] = r => {
+                clean();
+                try {
+                    const row = r.table.rows[0], nm = row.c[0] ? (row.c[0].f != null ? row.c[0].f : row.c[0].v) : '';
+                    if (String(nm || '') === item.name || item.name === 'Без названия') {
+                        const c = row.c[1]; item.desc = String(c ? (c.f != null ? c.f : (c.v != null ? c.v : '')) : '');
+                        const f = (item.fields || []).find(x => x.idx === 11); if (f) f.value = item.desc;
+                    }
+                } catch (e) {}
+                item.descLoaded = true; done();
+            };
+            sc.onerror = () => { clean(); done(); };
+            sc.src = `https://docs.google.com/spreadsheets/d/${spreadsheetID}/gviz/tq?tqx=responseHandler:${fn}&headers=1&sheet=${encodeURIComponent(sheetName)}&tq=${encodeURIComponent('select A,L limit 1 offset ' + item._ri)}`;
+            document.body.appendChild(sc);
+        }
+
+        function applyProductsData(parsedData, headers, opts) {
+            opts = opts || {};
+            const prevSelected = selectedRowId ? itemsById.get(selectedRowId) : null;
+            const prevFieldsSig = prevSelected ? JSON.stringify(prevSelected.fields) : null;
+            const keep = renderedCount;
+
+            currentData = parsedData;
+            itemsById.clear();
+            currentData.forEach(i => { i.adOn = isAdOn(i); itemsById.set(i.id, i); });
+            buildSearchIndex();
+            trackChanges(currentData, !opts.fromCache);
+
+            if (!opts.fromCache) {
+                // --- Детекция новых колонок: сравниваем текущие заголовки с ранее запомненными ---
+                if (knownProductHeaders.length === 0) {
+                    knownProductHeaders = headers.slice();
+                    localStorage.setItem('g_known_headers', JSON.stringify(knownProductHeaders));
+                } else {
+                    const newOnes = headers.filter(h => h && !knownProductHeaders.includes(h));
+                    if (newOnes.length > 0) {
+                        knownProductHeaders = Array.from(new Set(knownProductHeaders.concat(newOnes)));
+                        localStorage.setItem('g_known_headers', JSON.stringify(knownProductHeaders));
+                        stillNewHeaders = Array.from(new Set(stillNewHeaders.concat(newOnes)));
+                        localStorage.setItem('g_still_new_headers', JSON.stringify(stillNewHeaders));
+                    }
+                }
+            }
+            window.__newHeaders = stillNewHeaders = stillNewHeaders.filter(h => headers.includes(h));
+            localStorage.setItem('g_still_new_headers', JSON.stringify(stillNewHeaders));
+
+            if (viewMode.items) viewMode.items = viewMode.items.map(it => itemsById.get(it.id)).filter(Boolean);
+
+            refreshView(keep);
+            updateAdMetrics(currentData);
+            renderRecentDropdown();
+            if (pendingHashProduct && itemsById.has(pendingHashProduct)) { const it = itemsById.get(pendingHashProduct); pendingHashProduct = null; openProductDetails(it); }
+
+            // Если открытая карточка товара изменилась в таблице — обновляем её, чтобы оператор не читал устаревшую цену.
+            if (prevSelected && descriptionSidebar.classList.contains('active')) {
+                const fresh = itemsById.get(selectedRowId);
+                if (fresh && JSON.stringify(fresh.fields) !== prevFieldsSig) openProductDetails(fresh);
+            }
+        }
+
+        syncManualBtn.addEventListener('click', () => fetchSheetData(false));
+
+        // Подписи для известных (фиксированных) колонок — чтобы в свойствах товара
+        // отображалось "Арт. Авеопт", а не обезличенное "Колонка N".
+        const KNOWN_COLUMN_LABELS = {
+            0: 'Название товара', 1: 'Арт. GiperTeh', 2: 'Арт. ОптДроп', 3: 'Арт. Авеопт',
+            4: 'Арт. Т-Дроп', 5: 'Арт. Phantom Drop', 6: 'Арт. ДрОпт', 7: 'Цена со скидкой',
+            8: 'Старая цена', 9: 'Фото товара', 10: 'Сотрудничество', 11: 'Описание'
+        };
+
+        window.googleDocCallback = function(response) {
+            try {
+                if (response && response.status === 'error' && lastReqLite) { LITE_OK = false; fetchSheetData(true); return; }   // быстрый запрос не прошёл — грузим полностью
+                if (!response || !response.table || !response.table.rows) throw new Error("Ошибка данных");
+                if (lastReqLite) {   // возвращаем на место пропущенную колонку L (описание) и убираем пустые хвостовые колонки
+                    const cs = response.table.cols, rs = response.table.rows;
+                    cs.splice(11, 0, { label: '' }); rs.forEach(r => r.c.splice(11, 0, null));
+                    let keep = cs.length;
+                    while (keep > 12 && !String(cs[keep - 1].label || '').trim() && !rs.some(r => r.c[keep - 1] && r.c[keep - 1].v != null && r.c[keep - 1].v !== '')) keep--;
+                    cs.length = keep; rs.forEach(r => { if (r.c.length > keep) r.c.length = keep; });
+                }
+                const rows = response.table.rows;
+                const parsedData = [];
+
+                // gviz часто не возвращает реальный заголовок колонки (col.label пустой
+                // или вида "Колонка N"), хотя в таблице первая строка как раз и содержит
+                // настоящие подписи ("Артикул Авеопт" и т.п.). Поэтому: берём label из
+                // gviz, а если он пустой/обезличенный — подстраховываемся текстом из
+                // первой строки данных, а для известных колонок всегда используем
+                // человеческое имя из KNOWN_COLUMN_LABELS.
+                const firstRow = rows[0];
+                let headers = response.table.cols.map((col, idx) => {
+                    if (KNOWN_COLUMN_LABELS[idx]) return KNOWN_COLUMN_LABELS[idx];
+                    const gvizLabel = col.label ? col.label.trim() : '';
+                    const looksGeneric = !gvizLabel || /^Колонка\s*\d+$/i.test(gvizLabel) || /^[A-Z]{1,2}$/.test(gvizLabel);
+                    if (!looksGeneric) return gvizLabel;
+                    const fallback = (firstRow && firstRow.c[idx] && firstRow.c[idx].v !== undefined && firstRow.c[idx].v !== null) ? String(firstRow.c[idx].v).trim() : '';
+                    return fallback || gvizLabel || `Колонка ${idx + 1}`;
+                });
+
+                // ВАЖНО: товары добавляются в currentData строго в том порядке, в котором строки
+                // идут в самой Google Таблице (сверху вниз), и НИКОГДА не пересортировываются —
+                // ни по артикулу, ни по названию, ни по любому другому полю. Поэтому если в таблицу
+                // вставить новую строку между двумя существующими товарами, в перечне на сайте она
+                // тоже появится строго между ними, а не в конце списка и не где-то по алфавиту/артикулу.
+                //
+                // Раньше здесь была дополнительная проверка "похожа ли первая строка на заголовок"
+                // (по наличию слова "название" в первой ячейке). Она была лишней и опасной: gviz
+                // сам отдаёт заголовок отдельно через response.table.cols, а не внутри rows, поэтому
+                // эта эвристика могла случайно пропустить самый первый настоящий товар, если gviz
+                // менял состав/порядок строк (например, после добавления новой неоднородной по типу
+                // колонки). Полагаемся только на безопасный фильтр пустых строк ниже.
+                const baitIdx = headers.findIndex(h => /приманк/i.test(h));
+                rows.forEach((row, index) => {
+                    const val = (colIdx) => {
+                        if (!row.c[colIdx]) return '';
+                 
+                        const cc = row.c[colIdx];
+                        if (cc.f !== undefined && cc.f !== null) return cc.f;
+                        return (cc.v !== undefined && cc.v !== null) ? cc.v : '';
+                    };
+                    // Пропускаем только реально пустые строки (без названия и без обоих основных
+                    // артикулов) — это пустые "разделители" в таблице, а не товары.
+                    if (!val(0) && !val(1) && !val(2) && !val(3)) return;
+                    // Доп. защита: если в первой колонке буквально написано "Название товара" —
+                    // это шапка таблицы, просочившаяся в данные (а не товар), пропускаем её.
+                    if (String(val(0)).trim().toLowerCase() === 'название товара') return;
+                    const uniqueId = `row_${index}_art_${String(val(2) || val(1)).replace(/\s+/g, '')}`;
+          
+                    const fields = headers.map((label, colIdx) => ({ idx: colIdx, label: label, value: val(colIdx) }));
+
+                    parsedData.push({
+                        id: uniqueId,
+                        _ri: index, _lite: lastReqLite,
+                        name: String(val(0)) || 'Без названия',
+    
+                        artGt: String(val(1)),
+                        artOpt: String(val(2)),
+                        artAve: String(val(3)),
+                        artTDrop: String(val(4)),
+                        artPh1: String(val(5)),
+    
+                        artPh2: String(val(6)),
+                        priceNew: String(val(7)),
+                        priceOld: String(val(8)),
+                        photo: extractCleanUrl(val(9)), 
+   
+                        collab: String(val(10)),
+                        desc: String(val(11)),
+                        bait: baitIdx >= 0 ? String(val(baitIdx)) : '',
+                        fields: fields
+                    });
+                });
+                const sig = quickHash(JSON.stringify(rows)) + '|' + headers.join('¦');
+                const unchanged = (sig === lastDataSig) && currentData.length > 0;
+                lastDataSig = sig;
+                lastFetchTs = Date.now();
+                if (!unchanged) {
+                    applyProductsData(parsedData, headers, { fromCache: false });
+                    idbSet(CACHE_KEY, { ts: Date.now(), sig: sig, headers: headers, data: parsedData });
+                }
+                const now = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                lastUpdateText.textContent = `Синхроно: ${now}`;
+                lastUpdateText.style.color = "#34d399";
+            } catch (err) {
+                lastUpdateText.textContent = "Ошибка сети";
+                lastUpdateText.style.color = "#f87171";
+                showLoadErrorIfEmpty();
+            }
+        };
+
+        recentToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willShow = !recentDropdown.classList.contains('show');
+            if (willShow) {
+                const rect = recentToggle.getBoundingClientRect();
+                recentDropdown.style.left = (rect.left + 10) + 'px';
+                recentDropdown.style.bottom = (window.innerHeight - rect.top) + 'px';
+                recentDropdown.style.top = '';
+                recentDropdown.style.right = '';
+            }
+            recentDropdown.classList.toggle('show');
+            recentToggle.classList.toggle('active');
+        });
+        function renderRecentDropdown() {
+            if (!recentDropdown) return;
+            if (recentProducts.length === 0) { recentDropdown.innerHTML = `<div style="padding:15px; text-align:center; color:var(--text-color-muted); font-size:calc(var(--base-font-size) - 2px);">История пуста</div>`; return;
+            }
+            recentDropdown.innerHTML = '';
+            recentProducts.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'recent-item';
+                let imgHTML = (item.photo && item.photo.startsWith('http')) ? `<img src="${item.photo}" onerror="this.outerHTML='<div class=&quot;no-img&quot;>📦</div>'">` : `<div class="no-img">📦</div>`;
+                div.innerHTML = `${imgHTML}<div class="recent-item-info"><span class="recent-item-name">${makeLinksClickable(item.name)}</span><span class="recent-item-price">${item.priceNew || '—'}</span></div>`;
+         
+                div.addEventListener('click', (e) => { e.stopPropagation(); openProductDetails(currentData.find(d => d.id === item.id) || item); recentDropdown.classList.remove('show'); recentToggle.classList.remove('active'); });
+                recentDropdown.appendChild(div);
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (searchDropdown.classList.contains('active')) positionDropdownBelow(searchDropdown, searchInput.closest('.search-wrapper'));
+        });
+
+        function updateSearchClearVisibility() {
+            searchClearBtn.classList.toggle('show', searchInput.value.trim().length > 0);
+        }
+
+        function searchProducts(query) {
+            const tokens = normalizeText(query).split(/\s+/).filter(Boolean);
+            if (!tokens.length) return [];
+            return currentData.filter(i => {
+                const s = searchIndex.get(i.id) || '';
+                return tokens.every(t => s.includes(t));
+            });
+        }
+
+        function renderSearchDropdown() {
+            searchDropdown.innerHTML = '';
+            activeDropdownIndex = -1;
+            if (searchMatches.length === 0) {
+                searchDropdown.innerHTML = `<div style="padding:15px; text-align:center; color:var(--text-color-muted); font-size:calc(var(--base-font-size) - 1px);">Ничего не найдено</div>`;
+            } else {
+                searchMatches.slice(0, 8).forEach(item => {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'dropdown-item';
+                    rowDiv.innerHTML = `${(item.photo && item.photo.startsWith('http')) ? `<img src="${escHtml(item.photo)}" loading="lazy">` : `<div class="no-img-placeholder">📦</div>`}<div class="item-info"><span class="item-name">${escHtml(item.name)}</span><span class="item-sub">Цена: ${escHtml(item.priceNew)}</span></div>`;
+                    rowDiv.addEventListener('click', () => pickSearchItem(item));
+                    searchDropdown.appendChild(rowDiv);
+                });
+                if (searchMatches.length > 8) {
+                    const more = document.createElement('div');
+                    more.className = 'dropdown-more';
+                    more.textContent = `Показать все результаты (${searchMatches.length})`;
+                    more.addEventListener('click', showAllMatches);
+                    searchDropdown.appendChild(more);
+                }
+            }
+            positionDropdownBelow(searchDropdown, searchInput.closest('.search-wrapper'));
+            searchDropdown.classList.add('active');
+        }
+
+        function pickSearchItem(item) {
+            searchInput.value = item.name;
+            searchDropdown.classList.remove('active');
+            adFilter = 'all';
+            viewMode = { items: [item], label: item.name };
+            refreshView();
+            openProductDetails(item);
+            updateSearchClearVisibility();
+        }
+
+        // Enter (или "Показать все результаты"): в таблице остаются все найденные товары.
+        function showAllMatches() {
+            const q = searchInput.value.trim();
+            if (!q) return;
+            searchDropdown.classList.remove('active');
+            adFilter = 'all';
+            viewMode = { items: searchMatches.slice(), label: q };
+            refreshView();
+        }
+
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.trim();
+            updateSearchClearVisibility();
+            if (!query) {
+                searchDropdown.classList.remove('active');
+                if (viewMode.items) resetView();
+                return;
+            }
+            searchMatches = searchProducts(query);
+            renderSearchDropdown();
+        });
+
+        // Клавиатура в поиске: стрелки — выбор, Enter — открыть/показать все, Esc — закрыть.
+        searchInput.addEventListener('keydown', (e) => {
+            const isOpen = searchDropdown.classList.contains('active');
+            const items = isOpen ? Array.from(searchDropdown.querySelectorAll('.dropdown-item, .dropdown-more')) : [];
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                if (!items.length) return;
+                e.preventDefault();
+                if (e.key === 'ArrowDown') activeDropdownIndex = (activeDropdownIndex + 1) % items.length;
+                else activeDropdownIndex = activeDropdownIndex <= 0 ? items.length - 1 : activeDropdownIndex - 1;
+                items.forEach((el, i) => el.classList.toggle('kbd-active', i === activeDropdownIndex));
+                items[activeDropdownIndex].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (activeDropdownIndex >= 0 && items[activeDropdownIndex]) items[activeDropdownIndex].click();
+                else showAllMatches();
+            } else if (e.key === 'Escape') {
+                e.stopPropagation();
+                searchDropdown.classList.remove('active');
+                searchInput.blur();
+            }
+        });
+
+        // Крестик очистки поиска: стирает запрос и возвращает полный перечень товаров.
+        searchClearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            searchInput.value = '';
+            updateSearchClearVisibility();
+            searchDropdown.classList.remove('active');
+            if (viewMode.items) resetView();
+            searchInput.focus();
+        });
+
+        // Горячие клавиши: "/" или Ctrl+K — в поиск, Esc — закрыть карточку товара.
+        document.addEventListener('keydown', (e) => {
+            if (document.body.classList.contains('auth-locked')) return;
+            const tag = (document.activeElement && document.activeElement.tagName) || '';
+            const typing = /INPUT|TEXTAREA|SELECT/.test(tag);
+            if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+                e.preventDefault();
+                searchInput.focus();
+                searchInput.select();
+            } else if (e.key === 'Escape' && !typing && descriptionSidebar.classList.contains('active')) {
+                closeDescBtn.click();
+            }
+        });
+
+        // Кнопка "Наверх"
+        window.addEventListener('scroll', () => backToTopBtn.classList.toggle('show', window.scrollY > 600), { passive: true });
+        backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-wrapper')) searchDropdown.classList.remove('active');
+            if (!e.target.closest('.recent-wrapper')) { recentDropdown.classList.remove('show'); recentToggle.classList.remove('active'); }
+        });
+        // Версия для ГЛАВНОГО ПЕРЕЧНЯ товаров: показывает артикул текстом без кнопки копирования.
+        // Кнопка копирования есть только в карточке "Сведения о товаре" (ниже, в openProductDetails).
+        // Если значение пустое — отображается длинный прочерк.
+        function articleCellHTML(value) {
+            if (!value || !String(value).trim()) return '<span class="empty-dash">—</span>';
+            return makeLinksClickable(value);
+        }
+
+        // Рендерит таблицу строго в порядке элементов массива data (который, в свою очередь,
+        // сохраняет порядок строк из самой Google Таблицы — см. комментарий в googleDocCallback).
+        // Эта функция НЕ сортирует и не группирует товары ни по каким полям.
+        function colWidthPx(key) {
+            const base = colWidths[key] || DEFAULT_COL_WIDTH[key] || 120;
+            return Math.round(base * (globalColWidthScale / 100));
+        }
+        function cellAttrs(key) {
+            const w = colWidthPx(key);
+            const hidden = colVisibility[key] === false;
+            return `data-col="${key}" class="${hidden ? 'col-hidden' : ''}" style="width:${w}px; max-width:${w}px;"`;
+        }
+
+        // HTML одной строки: ячейки сразу собираются в сохранённом порядке колонок (colOrder),
+        // с учётом скрытых колонок и ширины — поэтому дорисованным строкам не нужна повторная настройка.
+        function buildRowHTML(item) {
+            const photo = (item.photo && item.photo.startsWith('http'))
+                ? `<img src="${escHtml(item.photo)}" class="product-img" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;no-photo-box&quot;>📦</span>';">`
+                : '<span class="no-photo-box">📦</span>';
+            const cells = {
+                photo:    `<td ${cellAttrs('photo')}>${photo}</td>`,
+                name:     `<td ${cellAttrs('name')}><b style="color: #fff;">${makeLinksClickable(item.name)}</b>${item._mark ? markBadge(item._mark) : ''}</td>`,
+                artGt:    `<td ${cellAttrs('artGt')}>${articleCellHTML(item.artGt)}</td>`,
+                artOpt:   `<td ${cellAttrs('artOpt')}>${articleCellHTML(item.artOpt)}</td>`,
+                artAve:   `<td ${cellAttrs('artAve')}>${articleCellHTML(item.artAve)}</td>`,
+                artTDrop: `<td ${cellAttrs('artTDrop')}>${articleCellHTML(item.artTDrop)}</td>`,
+                artPh1:   `<td ${cellAttrs('artPh1')}>${articleCellHTML(item.artPh1)}</td>`,
+                artPh2:   `<td ${cellAttrs('artPh2')}>${articleCellHTML(item.artPh2)}</td>`,
+                priceNew: `<td ${cellAttrs('priceNew')}><span class="new-price">${item.priceNew ? makeLinksClickable(item.priceNew) : '<span class="empty-dash">—</span>'}</span></td>`,
+                priceOld: `<td ${cellAttrs('priceOld')}><span class="old-price">${item.priceOld ? makeLinksClickable(item.priceOld) : ''}</span></td>`,
+                collab:   `<td ${cellAttrs('collab')}>${item.collab ? makeLinksClickable(item.collab) : '<span class="empty-dash">—</span>'}</td>`
+            };
+            return colOrder.map(k => cells[k] || '').join('');
+        }
+
+        // Дорисовывает следующую порцию строк (PAGE_SIZE по умолчанию).
+        function renderChunk(count) {
+            const end = Math.min(renderedCount + count, viewData.length);
+            if (end > renderedCount) {
+                let html = '';
+                for (let i = renderedCount; i < end; i++) {
+                    const item = viewData[i];
+                    html += `<tr data-id="${escHtml(item.id)}"${item.id === selectedRowId ? ' class="selected"' : ''}>${buildRowHTML(item)}</tr>`;
+                }
+                tableBody.insertAdjacentHTML('beforeend', html);
+                renderedCount = end;
+            }
+            updateTableFooter();
+            armLoadObserver();
+        }
+
+        function updateTableFooter() {
+            const total = viewData.length;
+            const fmt = n => n.toLocaleString('ru-RU');
+            if (total === 0) { tableFooterText.textContent = ''; loadMoreBtn.style.display = 'none'; return; }
+            if (renderedCount < total) {
+                tableFooterText.textContent = `Показано ${fmt(renderedCount)} из ${fmt(total)}. Остальные подгрузятся при прокрутке`;
+                loadMoreBtn.style.display = '';
+            } else {
+                tableFooterText.textContent = `Показаны все товары: ${fmt(total)}`;
+                loadMoreBtn.style.display = 'none';
+            }
+        }
+
+        // Следим за "маячком" под таблицей: как только пользователь доскроллил почти до низа
+        // (запас 500px), подгружаем следующую порцию. Повторная регистрация нужна, чтобы подгрузка
+        // продолжилась сама, если после порции маячок всё ещё виден (высокий экран).
+        let loadObserver = null;
+        function armLoadObserver() {
+            if (!loadObserver) return;
+            loadObserver.unobserve(sentinel);
+            if (renderedCount < viewData.length) loadObserver.observe(sentinel);
+        }
+        if ('IntersectionObserver' in window) {
+            loadObserver = new IntersectionObserver(entries => {
+                if (entries.some(e => e.isIntersecting) && renderedCount < viewData.length) renderChunk(PAGE_SIZE);
+            }, { rootMargin: '500px 0px' });
+        }
+        loadMoreBtn.addEventListener('click', () => renderChunk(PAGE_SIZE));
+
+        // Клик по строке: один обработчик на всю таблицу вместо отдельного на каждую строку.
+        tableBody.addEventListener('click', (e) => {
+            const tr = e.target.closest('tr[data-id]');
+            if (!tr) return;
+            const item = itemsById.get(tr.dataset.id);
+            if (item) openProductDetails(item);
+        });
+
+        // Рендерит таблицу строго в порядке элементов массива data (порядок строк из Google Таблицы,
+        // без сортировки и группировки). Сначала рисуется одна порция, остальное — при прокрутке.
+        function renderTable(data, keepCount) {
+            viewData = data;
+            renderedCount = 0;
+            tableBody.innerHTML = '';
+            if (data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:30px;">Ничего не найдено</td></tr>';
+                updateTableFooter();
+                armLoadObserver();
+                return;
+            }
+            renderChunk(Math.max(PAGE_SIZE, keepCount || 0));
+        }
+
+        // Список для таблицы = все товары (или результаты поиска) + фильтр по статусу рекламы.
+        function computeViewList() {
+            let list = viewMode.items || currentData;
+            if (adFilter === 'on') list = list.filter(i => i.adOn);
+            else if (adFilter === 'off') list = list.filter(i => !i.adOn);
+            return list;
+        }
+        function refreshView(keepCount) {
+            renderTable(computeViewList(), keepCount);
+            renderActiveFilters();
+        }
+        function resetView() {
+            viewMode = { items: null, label: '' };
+            refreshView();
+        }
+
+        function renderActiveFilters() {
+            let html = '';
+            if (viewMode.items) html += `<div class="filter-chip"><span>Поиск: «${escHtml(viewMode.label)}» — ${viewMode.items.length}</span><button type="button" data-clear="search" title="Сбросить поиск">×</button></div>`;
+            if (adFilter !== 'all') html += `<div class="filter-chip"><span>${adFilter === 'on' ? 'Только в рекламе' : 'Только вне рекламы'}</span><button type="button" data-clear="ads" title="Сбросить фильтр">×</button></div>`;
+            activeFiltersEl.innerHTML = html;
+            document.querySelectorAll('.metric-card[data-ad-filter]').forEach(card => {
+                card.classList.toggle('metric-active', card.dataset.adFilter !== 'all' && card.dataset.adFilter === adFilter);
+            });
+        }
+        activeFiltersEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-clear]');
+            if (!btn) return;
+            if (btn.dataset.clear === 'search') { searchInput.value = ''; updateSearchClearVisibility(); viewMode = { items: null, label: '' }; }
+            else adFilter = 'all';
+            refreshView();
+        });
+        document.querySelectorAll('.metric-card[data-ad-filter]').forEach(card => {
+            card.addEventListener('click', () => {
+                const f = card.dataset.adFilter;
+                adFilter = (f === 'all' || adFilter === f) ? 'all' : f;
+                refreshView();
+            });
+        });
+
+        // Убирает пометку "Новое" с конкретной колонки после того, как пользователь её
+        // увидел и нажал на бейдж. Сохраняется в localStorage, поэтому подсветка не
+        // вернётся при следующей загрузке или синхронизации.
+        function dismissNewFieldBadge(label) {
+            stillNewHeaders = stillNewHeaders.filter(h => h !== label);
+            localStorage.setItem('g_still_new_headers', JSON.stringify(stillNewHeaders));
+            window.__newHeaders = stillNewHeaders;
+            if (selectedRowId) {
+                const item = currentData.find(d => d.id === selectedRowId);
+                if (item) openProductDetails(item);
+            }
+        }
+
+        // ===================== Приманка и похожие товары =====================
+        const COLOR_RE = /^(?:(?:чорн|черн|біл|бел|сір|сер|синь|син|голуб|блакитн|червон|красн|рожев|розов|зелен|жовт|желт|фіолет|фиолет|золот|срібн|серебр|коричнев|помаранч|оранж|бежев|бордов|графіт|графит|хакі)[а-яіїєґ]{0,6}|black|white|gr[ae]y|blue|red|pink|green|yellow|purple|gold|silver|brown|orange|beige)$/i;
+        const STOP_WORDS = new Set(['для', 'від', 'при', 'над', 'під', 'без', 'або', 'щоб', 'что', 'как', 'the', 'and', 'with']);
+        function artKey(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+        function isColorTail(w) {
+            if (/^[^\p{L}\p{N}]+$/u.test(w)) return true;
+            const x = w.replace(/[^\p{L}]/gu, '');
+            return /^(?:и|та|і)$/i.test(x) || COLOR_RE.test(x);
+        }
+        // Название без цвета в конце: "Фен Black" и "Фен (Білий)" -> "фен"
+        function baseOf(name) {
+            let s = normalizeText(name).replace(/\(([^)]*)\)\s*$/, (m, inner) => inner.split(/[\s,\/&+-]+/).filter(Boolean).every(isColorTail) ? '' : m);
+            const tk = s.split(/\s+/).filter(Boolean);
+            while (tk.length > 1 && isColorTail(tk[tk.length - 1])) tk.pop();
+            return tk.join(' ').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+        }
+        // Название -> смысловые слова. core = «что это за товар» (существительные до предлога «для/з/на…»),
+        // adj = прилагательные (только бонус к рейтингу). Слова после «для…», цифры/модели, цвета и общие
+        // слова («набір», «пристрій») в поиск не идут — иначе «для авто» связывает все автотовары подряд.
+        const PREPS = new Set(['для', 'під', 'на', 'з', 'із', 'зі', 'від', 'до', 'при', 'без', 'по', 'for', 'with', 'с', 'со']);
+        const GENERIC = new Set(['набір', 'набор', 'комплект', 'пристрій', 'прилад', 'устройство', 'прибор', 'апарат', 'засіб', 'товар', 'модель', 'аксесуар', 'аксесуари', 'mini', 'pro', 'max', 'plus', 'new', 'міні', 'мини']);
+        const ADJ_RE = /(?:ий|ій|ый|ая|яя|ое|ее|ого|ього|ої|ою|ому|ім|им|их|ых|ие|ые)$|^.{4,}(?:ові|ні|ві|чі|ькі)$|^.{5,}(?:на|ва)$/;
+        function stemsOf(name) {
+            const core = [], adj = [], late = [];
+            let after = false;
+            (normalizeText(name).match(/[\p{L}\p{N}]+/gu) || []).forEach(w => {
+                if (PREPS.has(w)) { if (core.length || adj.length) after = true; return; }
+                if (w.length < 3 || /\d/.test(w) || STOP_WORDS.has(w) || GENERIC.has(w) || COLOR_RE.test(w)) return;
+                const s = w.length > 5 ? w.slice(0, 5) : w;
+                if (after) late.push(s);
+                else if (ADJ_RE.test(w)) adj.push(s);
+                else core.push(s);
+            });
+            const uniq = a => Array.from(new Set(a));
+            return { core: uniq(core.length ? core : late), adj: uniq(adj) };
+        }
+        function relChipHTML(o, meta) {
+            const img = (o.photo && o.photo.startsWith('http'))
+                ? `<img class="rel-img" src="${escHtml(o.photo)}" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;rel-img rel-ph&quot;>📦</span>'">`
+                : '<span class="rel-img rel-ph">📦</span>';
+            return `<a class="rel-chip" href="#p=${encodeURIComponent(o.id)}" data-open-id="${escHtml(o.id)}">${img}<span class="rel-info"><span class="rel-name">${escHtml(o.name)}</span><span class="rel-meta">${escHtml(meta)}</span></span></a>`;
+        }
+        function baitBlockHTML(item) {
+            const codes = String(item.bait || '').split(/[,;\n]+/).map(s => s.trim()).filter(s => s && !/^(null|undefined)$/i.test(s));
+            if (!codes.length) return '';
+            const chips = codes.map(code => {
+                const o = artIndex.get(artKey(code));
+                if (!o || o === item) return `<div class="rel-chip rel-missing"><span class="rel-img rel-ph">❓</span><span class="rel-info"><span class="rel-name">Артикул ${escHtml(code)}</span><span class="rel-meta">не найден в таблице</span></span></div>`;
+                return relChipHTML(o, `арт. ${code}${o.priceNew ? ' · ' + o.priceNew : ''}`);
+            }).join('');
+            return `<div class="bait-block"><span class="bait-badge">🎣 ПРИМАНКА</span><div class="bait-title">Предложить клиенту взамен:</div><div class="rel-list">${chips}</div></div>`;
+        }
+        function similarOf(item) {
+            const N = currentData.length, colors = (item._base.length >= 6 ? baseIndex.get(item._base) || [] : []).filter(o => o !== item);
+            const used = new Set(colors.map(o => o.id)); used.add(item.id);
+            const score = new Map(), myAdj = new Set(item._adj || []);
+            // Подходит только товар того же типа (общее «существительное»); редкое слово весит больше частого
+            item._stems.forEach(s => {
+                const list = stemIndex.get(s); if (!list) return;
+                if (N >= 20 && list.length / N > 0.2) return;
+                const w = Math.log(N / list.length) + 0.5;
+                list.forEach(o => { if (!used.has(o.id)) score.set(o, (score.get(o) || 0) + w); });
+            });
+            // Совпавшие прилагательные («акумуляторний», «бездротовий») — лишь небольшой бонус к порядку
+            score.forEach((v, o) => { let b = 0; (o._adj || []).forEach(a => { if (myAdj.has(a)) b += 0.25; }); score.set(o, v + Math.min(b, 0.75)); });
+            const arr = Array.from(score.entries()).sort((a, b) => b[1] - a[1]);
+            const top = arr.length ? arr[0][1] : 0;
+            // Отсекаем «хвост»: берём только тех, кто не сильно слабее лучшего совпадения
+            const rel = arr.filter(e => e[1] >= top * 0.5).slice(0, 8).map(e => e[0]);
+            return { colors: colors.slice(0, 6), rel };
+        }
+        function similarBlockHTML(item) {
+            if (!item._stems) return '';
+            const s = similarOf(item);
+            let html = '';
+            if (s.colors.length) html += `<div class="rel-section"><h5>🎨 Этот же товар другого цвета</h5><div class="rel-list">${s.colors.map(o => relChipHTML(o, o.priceNew || '')).join('')}</div></div>`;
+            if (s.rel.length) html += `<div class="rel-section"><h5>🔗 Похожие товары</h5><div class="rel-list">${s.rel.map(o => relChipHTML(o, o.priceNew || '')).join('')}</div></div>`;
+            return html;
+        }
+        // Клик по плашке: обычный — открывает карточку; колёсико / Ctrl+клик — новая вкладка (#p=id)
+        descriptionText.addEventListener('click', e => {
+            const a = e.target.closest('a[data-open-id]');
+            if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            const o = itemsById.get(a.dataset.openId);
+            if (o) openProductDetails(o);
+        });
+
+        function openProductDetails(item) {
+            openProductDetailsCore(item);
+            if (item._mark) {   // товар просмотрен — снимаем пометку
+                item._markShown = item._mark; item._mark = null; delete itemMarks[item._key];
+                try { localStorage.setItem('g_item_marks', JSON.stringify(itemMarks)); } catch (e) {}
+                document.querySelectorAll('tr[data-id="' + CSS.escape(item.id) + '"] .item-mark').forEach(e => e.remove());
+            }
+            if (item._lite && !item.descLoaded && !item._descBusy) {
+                item._descBusy = true;
+                loadDesc(item, () => { item._descBusy = false; if (selectedRowId === item.id && descriptionSidebar.classList.contains('active')) openProductDetailsCore(item); });
+            }
+        }
+        function openProductDetailsCore(item) {
+            const currentSelected = tableBody.querySelector(`tr.selected`);
+            if (currentSelected) currentSelected.classList.remove('selected');
+            const targetRow = tableBody.querySelector(`tr[data-id="${CSS.escape(item.id)}"]`);
+            if (targetRow) targetRow.classList.add('selected');
+            selectedRowId = item.id;
+            
+            descProductTitle.textContent = "Сведения о товаре";
+            let bigPhotoHTML = (item.photo && item.photo.startsWith('http')) ? `<img src="${item.photo}" style="max-width:100%; max-height:220px; border-radius:8px; border:1px solid var(--border-color); object-fit: contain; margin-bottom: 15px;"
+            onerror="this.style.display='none';">` : '';
+            
+            let articlesHTML = '';
+            let extraBlocksHTML = '';
+            let adStatusHTML = '';
+            const newHeaders = window.__newHeaders || [];
+            
+            const excludedIndexes = [0, 7, 8, 9, 10, 11];
+            (item.fields || []).forEach(f => { 
+                if (!excludedIndexes.includes(f.idx) && !/приманк/i.test(f.label)) {
+                    const isEmpty = (f.value === null || f.value === undefined || String(f.value).trim() === '');
+                    let rawValue = isEmpty ? '' : f.value;
+                    const isArticle = (f.idx >= 1 && f.idx <= 6) || f.label.toLowerCase().includes('арт');
+                    // "Статус рекламы" — отдельное служебное поле, отображаем его не как обычный
+                    // блок, а отдельным цветным индикатором (зелёный "В рекламе" / красный "Вне
+                    // рекламы"), с собственной, отличной от остальных полей обводкой.
+                    const labelLower = f.label.toLowerCase();
+                    const isAdStatus = labelLower.includes('статус') && labelLower.includes('реклам');
+                    if (isAdStatus) {
+                        const raw = String(rawValue || '').trim().toLowerCase();
+                        const isOn = (raw === 'да' || raw === 'yes' || raw === 'true' || raw === '1');
+                        const stateClass = isOn ? 'ad-status-on' : 'ad-status-off';
+                        const stateIcon = isOn ? '🟢' : '🔴';
+                        const stateText = isOn ? 'В рекламе' : 'Вне рекламы';
+                        adStatusHTML = `<div class="ad-status-badge ${stateClass}">${stateIcon} ${f.label}: <b>${stateText}</b></div>`;
+                        return;
+                    }
+                    // Оборачиваем через новую функцию форматирования ссылок. Для обычных
+                    // (не-артикульных) полей дополнительно учитываем пометку "(ctrl)" в конце
+                    // текста — если она есть, рядом с текстом появится кнопка копирования.
+                    let safeValue = isEmpty ? '<span class="empty-dash">—</span>' : (isArticle ? makeLinksClickable(rawValue) : valueWithCtrlCopyHTML(rawValue));
+                    
+                    const isNewField = f.idx !== 1 && newHeaders.includes(f.label); // главный артикул GiperTeh показываем всегда
+                    const escapedLabel = String(f.label).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    // Пометка "Новое" выводится в самом конце строки, после текста значения, справа.
+                    const newBadge = isNewField ? `<span class="new-field-badge" title="Нажмите, чтобы убрать пометку" onclick="event.stopPropagation(); dismissNewFieldBadge('${escapedLabel}');">Новое ✕</span>` : '';
+
+                    // Новая колонка показывается только у тех товаров, где у НИХ ЛИЧНО в этой
+                    // колонке реально указано значение. Если у конкретного товара в этой строке
+                    // пусто — поле вообще не выводится в его свойствах (пропускаем).
+                    if (isNewField && isEmpty) return;
+                    if (isArticle && isEmpty) return; // пустые артикулы в карточке не выводим
+
+                    if (isArticle) {
+                        let valueWithCopy = safeValue;
+                        if (!isEmpty) {
+                            const escaped = String(rawValue).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                            valueWithCopy = `<span class="article-row-value">${safeValue}<span class="copy-art-btn" title="Скопировать артикул" onclick="event.stopPropagation(); copyToClipboard('${escaped}', this);">⧉</span></span>`;
+                        }
+                        const rowClass = isNewField ? 'new-field-block' : '';
+                        articlesHTML += `<div class="${rowClass}" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; padding: 4px 6px; border-radius: 4px; font-size: calc(var(--base-font-size) - 2px);"><span style="color: var(--text-color-muted); flex-shrink: 0;"><b>${f.label}:</b></span><span style="color: #fff; text-align: right; word-break: break-word; flex-grow: 1;">${valueWithCopy}</span>${newBadge}</div>`; 
+                    } else {
+                        if (!isEmpty) {
+                            const blockClass = isNewField ? 'new-field-block' : '';
+                            const bg = isNewField ? '' : 'background:rgba(59, 130, 246, 0.1); border-left: 4px solid var(--accent-blue);';
+                            extraBlocksHTML += `<div class="${blockClass}" style="${bg} padding:12px; border-radius:4px; margin-bottom:15px; font-size:calc(var(--base-font-size) - 1px); color: #93c5fd; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;"><span><b>${f.label}:</b> <span style="color:#fff">${safeValue}</span></span>${newBadge}</div>`;
+                        }
+                    }
+                }
+            });
+
+            let oldPriceHtml = item.priceOld ? `<span style="color: var(--text-color-muted);
+text-decoration: line-through; font-size: calc(var(--base-font-size) - 1px); margin-left: 12px; font-weight: normal;">${item.priceOld}</span>` : '';
+
+            // Описание: сохраняем переносы строк ТОЧНО как в гугл таблице (без склейки в одну строку).
+            // makeLinksClickable обрабатывает markdown-ссылки и сырые ссылки, а перенос строк
+            // обеспечивается через CSS white-space: pre-wrap на контейнере .desc-text-content,
+            // поэтому здесь мы НЕ заменяем \n на <br> — текст передаётся как есть.
+            let descRaw = item.desc ? String(item.desc) : '';
+            let descHtml = descRaw ? makeLinksClickable(descRaw) : 'Нет описания';
+            let safeCollab = makeLinksClickable(item.collab || '—');
+            
+            let articlesBox = articlesHTML ? `<div style="background:rgba(0,0,0,0.2);
+padding:12px; border-radius:6px; margin-bottom:20px;">${articlesHTML}</div>` : '';
+
+            descriptionText.innerHTML = `
+                <div style="text-align:center;">${bigPhotoHTML}</div>
+                <h4 style="color:#fff;
+margin-top:0; margin-bottom:10px; font-size: calc(var(--base-font-size) + 2px);">${item.name}</h4>
+                ${baitBlockHTML(item)}
+                <p style="margin-bottom:20px;
+color:#34d399; font-weight:bold; font-size: calc(var(--base-font-size) + 2px);">Цена: ${item.priceNew}${oldPriceHtml}</p>
+                
+                <div class="desc-actions">
+                    <button type="button" class="desc-action-btn" data-copy="title-price" title="Скопировать название и цену">⧉ Название и цена</button>
+                    ${item.desc ? '<button type="button" class="desc-action-btn" data-copy="desc" title="Скопировать описание">⧉ Описание</button>' : ''}
+                </div>
+                ${articlesBox}
+                ${(item._mark || item._markShown) ? '<div style="margin-bottom:12px">' + markBadge(item._mark || item._markShown) + '</div>' : ''}
+${adStatusHTML}
+                ${extraBlocksHTML}
+                
+                <div style="background:rgba(245, 166, 35, 0.1);
+border-left: 4px solid #f5a623; padding:12px; border-radius:4px; margin-bottom:20px; font-size:calc(var(--base-font-size) - 1px); color: #ffeb3b;
+font-weight: bold;">🤝 Сотрудничество: ${safeCollab}</div>
+                
+                <h5 style="color:#fff;
+margin-bottom:8px; font-size:calc(var(--base-font-size) + 1px);">📄 Описание товара:</h5>
+                <div class="desc-scroll-box"><div class="desc-text-content">${descHtml}</div></div>
+                ${similarBlockHTML(item)}
+            `;
+            
+            descriptionText.querySelectorAll('.desc-action-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const text = btn.dataset.copy === 'desc' ? String(item.desc || '') : `${item.name}\nЦена: ${item.priceNew}`;
+                    copyToClipboard(text, btn);
+                });
+            });
+
+            descriptionText.scrollTop = 0;
+            descriptionSidebar.classList.add('active');
+            if (descPosition === 'left') {
+                mainContentArea.classList.add('pushed-left');
+            } else {
+                mainContentArea.classList.add('pushed-right');
+ 
+             }
+
+            // История "Недавно": убираем все прежние записи этого же товара (если он уже
+            // был просмотрен ранее — даже несколько раз подряд из-за старых дублей),
+            // затем кладём его самым первым (самый новый просмотр — сверху) и обрезаем
+            // список строго до 5 записей (самые старые внизу списка отваливаются).
+            recentProducts = recentProducts.filter(p => p.id !== item.id);
+            recentProducts.unshift(item);
+            if (recentProducts.length > 5) recentProducts = recentProducts.slice(0, 5);
+            localStorage.setItem('recent_viewed_items', JSON.stringify(recentProducts));
+            renderRecentDropdown();
+        }
+
+        closeDescBtn.addEventListener('click', () => { 
+            descriptionSidebar.classList.remove('active'); 
+            mainContentArea.classList.remove('pushed-left', 'pushed-right'); 
+        });
+      
+        // ===================== Режимы отображения: Товары <-> Произвольный лист =====================
+        function switchToProductsMode() {
+            currentMode = 'products'; currentSheetName = null;
+            if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+            productsView.style.display = '';
+            rawSheetView.style.display = 'none';
+            productsTabBtn.classList.add('active');
+            document.querySelectorAll('.other-sheet-item').forEach(el => el.classList.remove('active-sheet'));
+        }
+
+        function switchToRawSheetMode() {
+            currentMode = 'rawSheet';
+            productsView.style.display = 'none';
+            rawSheetView.style.display = '';
+            productsTabBtn.classList.remove('active');
+        }
+
+        productsTabBtn.addEventListener('click', switchToProductsMode);
+        rawSheetBackBtn.addEventListener('click', switchToProductsMode);
+
+        // --- Открытие/закрытие выпадающего списка "Другие листы" по наведению/клику ---
+        otherSheetsToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!otherSheetsList.classList.contains('show')) positionDropdownBeside(otherSheetsList, otherSheetsToggle);
+            otherSheetsList.classList.toggle('show');
+            otherSheetsToggle.classList.toggle('active');
+            if (!otherSheetsCache) loadOtherSheetsList();
+        });
+        otherSheetsWrapper.addEventListener('mouseenter', () => {
+            positionDropdownBeside(otherSheetsList, otherSheetsToggle);
+            otherSheetsList.classList.add('show');
+            if (!otherSheetsCache) loadOtherSheetsList();
+        });
+        otherSheetsWrapper.addEventListener('mouseleave', () => {
+            otherSheetsList.classList.remove('show');
+        });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.other-sheets-wrapper')) otherSheetsList.classList.remove('show');
+        });
+
+        function appsScriptConfigured() {
+            return APPS_SCRIPT_URL && APPS_SCRIPT_URL.indexOf('ВАШ_ID_РАЗВЕРТЫВАНИЯ') === -1;
+        }
+
+        function jsonpRequest(params) {
+            return new Promise((resolve, reject) => {
+                if (!appsScriptConfigured()) {
+                    reject(new Error('APPS_SCRIPT_URL не настроен. Открой Code.gs, разверни Веб-приложение и вставь URL в HTML.'));
+                    return;
+                }
+                const callbackName = 'gtCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+                const query = Object.keys(params).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+                const scriptTag = document.createElement('script');
+                let settled = false;
+
+                const cleanup = () => {
+                    delete window[callbackName];
+                    if (scriptTag.parentNode) scriptTag.parentNode.removeChild(scriptTag);
+                };
+                window[callbackName] = (data) => {
+                    settled = true;
+                    cleanup();
+                    resolve(data);
+                };
+                scriptTag.onerror = () => {
+                    if (!settled) { cleanup(); reject(new Error('Не удалось обратиться к Apps Script Web App. Проверь, что URL верный и доступ настроен на "Все".')); }
+                };
+                scriptTag.src = `${APPS_SCRIPT_URL}?${query}&callback=${callbackName}&cb=${Date.now()}`;
+                document.body.appendChild(scriptTag);
+
+                setTimeout(() => {
+                    if (!settled) { cleanup(); reject(new Error('Превышено время ожидания ответа от Apps Script.')); }
+                }, 20000);
+            });
+        }
+
+
+        // Защищённый вызов Apps Script: автоматически подставляет логин и токен.
+        // Если сервер ответил, что сессия недействительна (пароль изменён / пользователь удалён) —
+        // сразу возвращаем на экран входа.
+        function callAppsScript(params) {
+            if (!auth) return Promise.reject(new Error('Требуется вход'));
+            const full = Object.assign({}, params, { login: auth.login, token: auth.token });
+            return jsonpRequest(full).then(res => {
+                if (res && !res.ok && res.code === 'AUTH') logout(res.error);
+                return res;
+            });
+        }
+
+        function isSystemSheet(name) { return SYSTEM_SHEETS.includes(String(name).trim().toLowerCase()); }
+
+        // Список листов: сначала мгновенно из кэша браузера, затем тихо обновляется с сервера.
+        function loadOtherSheetsList() {
+            if (sheetListPromise) return sheetListPromise;
+            sheetListPromise = (async () => {
+                if (!otherSheetsCache) {
+                    const c = await idbGet('sheetlist');
+                    if (c && !otherSheetsCache && auth) { otherSheetsCache = c; renderOtherSheetsList(); }
+                    else if (!c) otherSheetsList.innerHTML = '<div class="other-sheets-list-title">Другие листы</div><div class="other-sheet-empty">Загрузка списка...</div>';
+                }
+                try {
+                    const res = await callAppsScript({ action: 'listSheets' });
+                    if (!res.ok) throw new Error(res.error || 'Ошибка');
+                    if (!auth) return;
+                    otherSheetsCache = (res.sheets || []).filter(s => !isSystemSheet(s.name));
+                    idbSet('sheetlist', otherSheetsCache);
+                    renderOtherSheetsList();
+                    schedulePrefetch();
+                } catch (err) {
+                    sheetListPromise = null;
+                    if (!otherSheetsCache) otherSheetsList.innerHTML = `<div class="other-sheets-list-title">Другие листы</div><div class="other-sheet-empty" style="color:#f87171;">${escHtml(err.message)}</div>`;
+                }
+            })();
+            return sheetListPromise;
+        }
+
+        function renderOtherSheetsList() {
+            if (!otherSheetsCache || otherSheetsCache.length === 0) {
+                otherSheetsList.innerHTML = `<div class="other-sheets-list-title">Другие листы</div><div class="other-sheet-empty">Дополнительных листов не найдено</div>`;
+                return;
+            }
+            // Настоящие ссылки: колёсико / Ctrl+клик открывают лист в новой вкладке (#sheet=имя)
+            otherSheetsList.innerHTML = `<div class="other-sheets-list-title">Другие листы (${otherSheetsCache.length})</div>` + otherSheetsCache.map(s =>
+                `<a class="other-sheet-item${s.name === currentSheetName ? ' active-sheet' : ''}" href="#sheet=${encodeURIComponent(s.name)}" data-sheet-name="${escHtml(s.name)}">${escHtml(s.name)}</a>`).join('');
+        }
+        let hoverTimer = null;
+        otherSheetsList.addEventListener('mouseover', e => {
+            const a = e.target.closest('.other-sheet-item'); if (!a) return;
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => prefetchSheet(a.dataset.sheetName), 80);
+        });
+        otherSheetsList.addEventListener('mouseout', () => clearTimeout(hoverTimer));
+        otherSheetsList.addEventListener('click', e => {
+            const a = e.target.closest('.other-sheet-item'); if (!a) return;
+            e.stopPropagation();
+            if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return; // новая вкладка — стандартное поведение ссылки
+            e.preventDefault();
+            otherSheetsList.querySelectorAll('.other-sheet-item').forEach(x => x.classList.toggle('active-sheet', x === a));
+            otherSheetsList.classList.remove('show');
+            openRawSheet(a.dataset.sheetName);
+        });
+
+        // --- Открытие и рендер произвольного листа точно как в Google Таблице ---
+        // Кэш последнего загруженного "сырого" листа и текущий масштаб ширины его колонок —
+        // чтобы при изменении ползунка "Ширина колонок" не перезапрашивать данные с сервера,
+        // а просто перерисовать ту же таблицу с новым масштабом.
+        let rawSheetLastData = null;
+        let rawColWidthScale = parseInt(localStorage.getItem('g_raw_col_width_scale')) || 100;
+
+        // Кэш листов: память + IndexedDB. Лист открывается мгновенно из кэша и тихо обновляется.
+        // Сервер отдаёт компактный формат (таблица стилей + [значение, номер стиля]) — разворачиваем тут.
+        const sheetMem = new Map(), sheetInflight = new Map();
+        const SHEET_FRESH_MS = 120000;
+        let prefetchStarted = false;
+        function expandSheet(d) {
+            if (!d || !d.styles) return d;
+            const st = d.styles;
+            return Object.assign({}, d, { styles: null, cells: d.cells.map(row => row.map(c => { const o = Object.create(st[c[1]] || {}); o.v = c[0]; return o; })) });
+        }
+        function fetchSheet(name) {
+            if (sheetInflight.has(name)) return sheetInflight.get(name);
+            const p = callAppsScript({ action: 'getSheet', name }).then(res => {
+                if (!res.ok) throw new Error(res.error || 'Ошибка загрузки листа');
+                const sig = quickHash(JSON.stringify(res.data)), prev = sheetMem.get(name);
+                const entry = { ts: Date.now(), sig, raw: res.data };
+                if (!auth) return { entry, changed: false };
+                sheetMem.set(name, entry); idbSet('sheet:' + name, entry);
+                return { entry, changed: !prev || prev.sig !== sig };
+            }).finally(() => sheetInflight.delete(name));
+            sheetInflight.set(name, p);
+            return p;
+        }
+        function prefetchSheet(name) {
+            if (!auth || isSystemSheet(name)) return;
+            const m = sheetMem.get(name);
+            if (m && Date.now() - m.ts < SHEET_FRESH_MS) return;
+            fetchSheet(name).catch(() => {});
+        }
+        // Фоновая подгрузка остальных листов (кроме архивов), по одному, чтобы не нагружать Apps Script.
+        function schedulePrefetch() {
+            if (prefetchStarted || (navigator.connection && navigator.connection.saveData)) return;
+            prefetchStarted = true;
+            const names = otherSheetsCache.map(s => s.name).filter(n => !/^архив/i.test(n));
+            let i = 0;
+            const next = () => {
+                if (!auth || i >= names.length) return;
+                const n = names[i++];
+                if (sheetMem.has(n)) return next();
+                fetchSheet(n).catch(() => {}).then(() => setTimeout(next, 300));
+            };
+            setTimeout(next, 2500);
+        }
+        function openRawSheet(name) {
+            if (isSystemSheet(name)) return;
+            switchToRawSheetMode();
+            currentSheetName = name;
+            rawSheetTitle.textContent = name;
+            const show = entry => { rawSheetLastData = expandSheet(entry.raw); renderRawSheet(rawSheetLastData); };
+            (async () => {
+                let entry = sheetMem.get(name) || await idbGet('sheet:' + name);
+                if (currentSheetName !== name) return;
+                if (entry) {
+                    sheetMem.set(name, entry); show(entry);
+                    if (Date.now() - entry.ts < SHEET_FRESH_MS) return;
+                } else {
+                    rawSheetContent.innerHTML = '<div class="raw-sheet-loading">Загрузка листа «' + escHtml(name) + '»...</div>';
+                }
+                try {
+                    const r = await fetchSheet(name);
+                    if (currentSheetName === name && (!entry || r.changed)) show(r.entry);
+                } catch (err) {
+                    if (!entry && currentSheetName === name) rawSheetContent.innerHTML = `<div class="raw-sheet-error">Не удалось загрузить лист: ${escHtml(err.message)}</div>`;
+                }
+            })();
+        }
+
+        // Адресная навигация: #sheet=имя и #p=id (ссылки открываются и в новой вкладке)
+        function applyHash() {
+            if (!auth) return;
+            let h = ''; try { h = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { return; }
+            if (h.startsWith('sheet=')) { const n = h.slice(6); if (n && n !== currentSheetName) openRawSheet(n); }
+            else if (h.startsWith('p=')) {
+                const it = itemsById.get(h.slice(2));
+                if (it) { switchToProductsMode(); openProductDetails(it); } else pendingHashProduct = h.slice(2);
+            }
+        }
+        window.addEventListener('hashchange', applyHash);
+
+        // --- Общий ползунок "Ширина колонок" для произвольных листов: масштабирует все колонки сразу ---
+        rawColWidthSlider.value = rawColWidthScale;
+        rawColWidthVal.textContent = rawColWidthScale + '%';
+        rawColWidthSlider.addEventListener('input', (e) => {
+            rawColWidthScale = parseInt(e.target.value);
+            rawColWidthVal.textContent = rawColWidthScale + '%';
+            localStorage.setItem('g_raw_col_width_scale', rawColWidthScale);
+            if (rawSheetLastData) renderRawSheet(rawSheetLastData);
+        });
+
+        // Рендерит произвольный лист со всеми визуальными свойствами: цвет фона/текста, шрифт,
+        // размер, начертание, перенос, выравнивание по горизонтали/вертикали, объединение ячеек,
+        // ширину колонок и высоту строк — точно как в Google Таблице.
+        function renderRawSheet(sheetData) {
+            if (!sheetData || !sheetData.cells || sheetData.cells.length === 0) {
+                rawSheetContent.innerHTML = '<div class="raw-sheet-error">Лист пуст или не удалось прочитать данные.</div>';
+                return;
+            }
+
+            // Карта объединённых ячеек: ключ "row_col" -> {numRows, numCols} для начала объединения,
+            // а для всех остальных ячеек внутри merge - флаг "скрыть"
+            const mergeStart = {};
+            const mergeSkip = {};
+            (sheetData.merges || []).forEach(m => {
+                mergeStart[m.row + '_' + m.col] = m;
+                for (let r = m.row; r < m.row + m.numRows; r++) {
+                    for (let c = m.col; c < m.col + m.numCols; c++) {
+                        if (r === m.row && c === m.col) continue;
+                        mergeSkip[r + '_' + c] = true;
+                    }
+                }
+            });
+
+            // Ширина колонок листа масштабируется общим ползунком rawColWidthScale (100% = как в гугл-таблице)
+            let colgroupHtml = '<colgroup>';
+            (sheetData.colWidths || []).forEach(w => { colgroupHtml += `<col style="width:${Math.round(w * (rawColWidthScale / 100))}px;">`; });
+            colgroupHtml += '</colgroup>';
+
+            let html = `<table class="raw-sheet-table">${colgroupHtml}<tbody>`;
+            for (let r = 0; r < sheetData.rowCount; r++) {
+                const rowHeight = (sheetData.rowHeights && sheetData.rowHeights[r]) ? sheetData.rowHeights[r] : 21;
+                html += `<tr style="height:${rowHeight}px;">`;
+                for (let c = 0; c < sheetData.colCount; c++) {
+                    const key = r + '_' + c;
+                    if (mergeSkip[key]) continue;
+
+                    const cell = sheetData.cells[r][c];
+                    const span = mergeStart[key];
+                    const rowspanAttr = span ? ` rowspan="${span.numRows}"` : '';
+                    const colspanAttr = span ? ` colspan="${span.numCols}"` : '';
+
+                    const styles = [];
+                    // Если ячейка в Google Таблице никак не закрашена (фон по умолчанию белый
+                    // и/или цвет текста не задан явно), не показываем её "как есть" (белый текст
+                    // на белом фоне), а отображаем в стиле самой панели: тёмный фон таблицы и
+                    // светлый текст, как и везде в интерфейсе.
+                    const hasCustomBg = cell.bg && cell.bg.toLowerCase() !== '#ffffff';
+                    const hasCustomColor = cell.color && cell.color.toLowerCase() !== '#000000';
+                    if (hasCustomBg) {
+                        styles.push(`background-color:${cell.bg}`);
+                        styles.push(`color:${hasCustomColor ? cell.color : '#1a1d24'}`);
+                    } else {
+                        styles.push('background-color:transparent');
+                        styles.push(`color:${hasCustomColor ? cell.color : 'var(--text-color)'}`);
+                    }
+                    if (cell.fontFamily) styles.push(`font-family:'${cell.fontFamily}', Inter, sans-serif`);
+                    if (cell.fontSize) styles.push(`font-size:${cell.fontSize}px`);
+                    if (cell.bold) styles.push('font-weight:bold');
+                    if (cell.italic) styles.push('font-style:italic');
+                    if (cell.underline) styles.push('text-decoration:underline');
+                    if (cell.strikethrough) styles.push('text-decoration:line-through');
+                    styles.push(`text-align:${cell.hAlign || 'left'}`);
+                    const vAlignCss = cell.vAlign === 'middle' ? 'middle' : (cell.vAlign === 'top' ? 'top' : 'bottom');
+                    styles.push(`vertical-align:${vAlignCss}`);
+                    styles.push(`white-space:${cell.wrap === 'pre-wrap' ? 'pre-wrap' : (cell.wrap === 'clip' ? 'nowrap' : 'pre-wrap')}`);
+                    if (cell.wrap === 'clip' || cell.wrap === 'overflow') styles.push('overflow:hidden; text-overflow:ellipsis;');
+
+                    // Если значение ячейки заканчивается на "(ctrl)" — рядом с текстом выводится
+                    // кнопка копирования (как в свойствах товара); сама пометка "(ctrl)" скрывается,
+                    // а копируется именно тот текст, который виден в самой Google Таблице (без пометки).
+                    const cellValue = valueWithCtrlCopyHTML(cell.v || '');
+                    html += `<td${rowspanAttr}${colspanAttr} style="${styles.join(';')}">${cellValue}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table>';
+            rawSheetContent.innerHTML = html;
+        }
+
+
+        // ===================== Вход, сессия и запуск приложения =====================
+        // Логины и пароли хранятся в листе "Logi" и проверяются на сервере (Apps Script).
+        // В браузере остаётся только токен: если пароль в таблице изменили, токен перестаёт
+        // подходить, и КЦ просит войти заново.
+        const AUTH_KEY = 'g_auth';
+        let auth = null;            // { login, token }
+        let appStarted = false;
+        let lastVerifyTs = 0;
+        let bgTimer = null;
+
+        function readStoredAuth() {
+            try { const v = localStorage.getItem(AUTH_KEY); if (v) return Object.assign(JSON.parse(v), { remember: true }); } catch (e) {}
+            try { const v = sessionStorage.getItem(AUTH_KEY); if (v) return Object.assign(JSON.parse(v), { remember: false }); } catch (e) {}
+            return null;
+        }
+        function clearStoredAuth() {
+            try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+            try { sessionStorage.removeItem(AUTH_KEY); } catch (e) {}
+        }
+        function storeAuth(a, remember) {
+            clearStoredAuth();
+            const raw = JSON.stringify({ login: a.login, token: a.token });
+            try { (remember ? localStorage : sessionStorage).setItem(AUTH_KEY, raw); } catch (e) {}
+        }
+
+        function setAuthError(msg) {
+            authError.textContent = msg || '';
+            authError.classList.toggle('show', !!msg);
+        }
+        function setAuthBusy(busy) {
+            authSubmit.disabled = busy;
+            authSubmit.textContent = busy ? 'Проверяем…' : 'Войти';
+        }
+        function authMessage(res) {
+            const e = (res && res.error) ? String(res.error) : 'Ошибка входа';
+            if (/Неизвестное действие/i.test(e)) return 'Сервер КЦ ещё не обновлён: вставьте новый Code.gs в Apps Script и выберите «Новая версия» в управлении развертываниями.';
+            return e;
+        }
+
+        function showAuth(view, message, prefillLogin) {
+            document.body.classList.add('auth-locked');
+            authOverlay.dataset.view = view;
+            if (view === 'form') {
+                setAuthError(message || '');
+                setAuthBusy(false);
+                if (prefillLogin) authLoginInput.value = prefillLogin;
+                authRemember.checked = localStorage.getItem('g_auth_remember_pref') === '1';
+                setTimeout(() => (authLoginInput.value ? authPasswordInput : authLoginInput).focus(), 50);
+            } else if (view === 'retry') {
+                authRetryText.textContent = message || '';
+            } else {
+                authCheckingText.textContent = message || 'Проверяем доступ…';
+            }
+        }
+
+        function unlockApp(user) {
+            document.body.classList.remove('auth-locked');
+            const name = (user && user.login) ? user.login : '?';
+            userAvatar.textContent = name.trim().charAt(0) || '?';
+            userAvatar.title = name;
+            userMenuName.textContent = name;
+            if (!appStarted) { appStarted = true; startApp(); }
+        }
+
+        function resetAppState() {
+            currentData = []; itemsById.clear(); searchIndex.clear();
+            viewData = []; renderedCount = 0; searchMatches = [];
+            viewMode = { items: null, label: '' }; adFilter = 'all';
+            lastDataSig = ''; selectedRowId = null;
+            tableBody.innerHTML = '';
+            searchInput.value = ''; updateSearchClearVisibility(); searchDropdown.classList.remove('active');
+            descriptionSidebar.classList.remove('active');
+            mainContentArea.classList.remove('pushed-left', 'pushed-right');
+            otherSheetsCache = null; sheetListPromise = null; pendingHashProduct = null; prefetchStarted = false; rawSheetLastData = null; rawSheetContent.innerHTML = '';
+            idbDel('sheetlist'); sheetMem.forEach((v, k) => idbDel('sheet:' + k)); sheetMem.clear();
+            otherSheetsList.classList.remove('show');
+            switchToProductsMode();
+            tableFooterText.textContent = ''; loadMoreBtn.style.display = 'none';
+            renderActiveFilters();
+            appStarted = false;
+        }
+
+        function logout(message) {
+            if (!auth) return;
+            const prevLogin = auth.login;
+            auth = null;
+            clearStoredAuth();
+            idbDel(CACHE_KEY);
+            resetAppState();
+            userMenu.classList.remove('show');
+            authPasswordInput.value = '';
+            showAuth('form', message || '', prevLogin);
+        }
+
+        async function initAuth() {
+            const stored = readStoredAuth();
+            if (!stored || !stored.login || !stored.token) { showAuth('form'); return; }
+            showAuth('checking', 'Проверяем доступ…');
+            try {
+                const res = await jsonpRequest({ action: 'verify', login: stored.login, token: stored.token });
+                if (res.ok) {
+                    auth = { login: res.user.login, token: stored.token, remember: stored.remember };
+                    lastVerifyTs = Date.now();
+                    unlockApp(res.user);
+                } else if (res.code === 'AUTH') {
+                    clearStoredAuth();
+                    showAuth('form', res.error, stored.login);
+                } else {
+                    throw new Error(authMessage(res));
+                }
+            } catch (err) {
+                showAuth('retry', err.message);
+            }
+        }
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const login = authLoginInput.value.trim();
+            const password = authPasswordInput.value;
+            if (!login || !password) { setAuthError('Введите логин и пароль'); return; }
+            setAuthError('');
+            setAuthBusy(true);
+            try {
+                const res = await jsonpRequest({ action: 'login', login: login, password: password });
+                if (res.ok) {
+                    const remember = authRemember.checked;
+                    auth = { login: res.user.login, token: res.token, remember: remember };
+                    storeAuth(auth, remember);
+                    try { localStorage.setItem('g_auth_remember_pref', remember ? '1' : '0'); } catch (e2) {}
+                    authPasswordInput.value = '';
+                    lastVerifyTs = Date.now();
+                    unlockApp(res.user);
+                } else {
+                    setAuthError(authMessage(res));
+                    authPasswordInput.select();
+                }
+            } catch (err) {
+                setAuthError(err.message);
+            } finally {
+                setAuthBusy(false);
+            }
+        });
+
+        authPassToggle.addEventListener('click', () => {
+            const show = authPasswordInput.type === 'password';
+            authPasswordInput.type = show ? 'text' : 'password';
+            authPassToggle.textContent = show ? 'Скрыть' : 'Показать';
+        });
+        authRetryBtn.addEventListener('click', initAuth);
+        authRetryOther.addEventListener('click', () => { clearStoredAuth(); showAuth('form'); });
+
+        // Меню пользователя: имя + выход
+        userAvatar.addEventListener('click', (e) => { e.stopPropagation(); userMenu.classList.toggle('show'); });
+        userAvatar.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userMenu.classList.toggle('show'); } });
+        logoutBtn.addEventListener('click', () => logout(''));
+        document.addEventListener('click', (e) => { if (!e.target.closest('.user-wrapper')) userMenu.classList.remove('show'); });
+
+        // Повторная проверка пароля в фоне: если администратор сменил пароль или удалил строку в Logi,
+        // пользователь увидит экран входа с пояснением (а не молча получит пустые листы).
+        async function reverify(force) {
+            if (!auth) return;
+            if (!force && Date.now() - lastVerifyTs < 5 * 60 * 1000) return;
+            try {
+                const res = await jsonpRequest({ action: 'verify', login: auth.login, token: auth.token });
+                lastVerifyTs = Date.now();
+                if (!res.ok && res.code === 'AUTH') logout(res.error);
+            } catch (e) { /* нет связи — не выкидываем пользователя */ }
+        }
+
+        // Запуск после успешного входа: сначала мгновенно показываем кэш, потом тихо обновляем из таблицы.
+        async function startApp() {
+            showSkeleton();
+            const cached = await idbGet(CACHE_KEY);
+            if (auth && cached && Array.isArray(cached.data) && cached.data.length && currentData.length === 0) {
+                lastDataSig = cached.sig || '';
+                applyProductsData(cached.data, cached.headers || [], { fromCache: true });
+            }
+            fetchSheetData(false);
+            setTimeout(loadOtherSheetsList, 400);
+            applyHash();
+            if (!bgTimer) {
+                bgTimer = setInterval(() => {
+                    if (!auth || document.hidden) return;
+                    fetchSheetData(true);
+                    reverify(true);
+                }, 5 * 60 * 1000);
+            }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden || !auth || !appStarted) return;
+            reverify(false);
+            if (Date.now() - lastFetchTs > 5 * 60 * 1000) fetchSheetData(true);
+        });
+
+        initAuth();
+    </script>
+</body>
+</html>
