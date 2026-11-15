@@ -623,7 +623,7 @@
         // ===================== v6: состояние ленивой подгрузки, поиска и фильтров =====================
         // Сколько товаров дорисовывать за один раз при прокрутке (можно поменять: 10, 20, 30...).
         const PAGE_SIZE = 20;
-        const CACHE_KEY = 'products_v9';
+        const CACHE_KEY = 'products_v11';
         let LITE_OK = true, lastReqLite = false;   // быстрый режим: без колонки «Описание» (она подгружается при открытии товара)
         const SYSTEM_SHEETS = ['logi'];            // системные листы: не показываем в "Других листах"
         const itemsById = new Map();               // id -> товар (быстрый доступ без перебора)
@@ -1357,6 +1357,43 @@
             8: 'Старая цена', 9: 'Фото товара', 10: 'Сотрудничество', 11: 'Описание'
         };
 
+        function csvColumnToList(text) {
+            const out = []; let cur = '', q = false, i = 0;
+            for (; i < text.length; i++) {
+                const c = text[i];
+                if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+                else if (c === '"') q = true;
+                else if (c === '\n') { out.push(cur.replace(/\r$/, '')); cur = ''; }
+                else cur += c;
+            }
+            if (cur !== '' || out.length) out.push(cur.replace(/\r$/, ''));
+            return out;
+        }
+        function colLetter(n) { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+        function patchDropColumnFromCsv(parsedData, headers, dropIdx, sig) {
+            try {
+                const L = colLetter(dropIdx);
+                const url = `https://docs.google.com/spreadsheets/d/${spreadsheetID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(sheetName)}&tq=${encodeURIComponent('select ' + L)}&cb=${Date.now()}`;
+                fetch(url).then(r => r.ok ? r.text() : Promise.reject(new Error('csv ' + r.status))).then(txt => {
+                    const list = csvColumnToList(txt);   // [0] — заголовок, дальше строки данных в том же порядке, что и rows
+                    let changed = 0;
+                    parsedData.forEach(it => {
+                        const raw = list[it._ri + 1];
+                        const v = raw == null ? '' : String(raw).trim();
+                        if (v && v !== it.artPh2) {
+                            it.artPh2 = v; changed++;
+                            const f = it.fields && it.fields.find(x => x.idx === dropIdx);
+                            if (f) f.value = v;
+                        }
+                    });
+                    if (changed && sig === lastDataSig) {
+                        applyProductsData(parsedData, headers, { fromCache: true });
+                        idbSet(CACHE_KEY, { ts: Date.now(), sig: sig, headers: headers, data: parsedData });
+                    }
+                }).catch(() => {});
+            } catch (e) {}
+        }
+
         window.googleDocCallback = function(response) {
             try {
                 if (response && response.status === 'error' && lastReqLite) { LITE_OK = false; fetchSheetData(true); return; }   // быстрый запрос не прошёл — грузим полностью
@@ -1400,6 +1437,22 @@
                 // менял состав/порядок строк (например, после добавления новой неоднородной по типу
                 // колонки). Полагаемся только на безопасный фильтр пустых строк ниже.
                 const baitIdx = headers.findIndex(h => /приманк/i.test(h));
+
+                // Колонка «Артикул\nДрОпт»: ищем по названию заголовка (перенос строки/лишние пробелы
+                // не мешают), а не по жёсткому номеру. Если не нашли — как раньше, колонка G (индекс 6).
+                const normHdr = (x) => String(x == null ? '' : x).replace(/[\s\u00a0]+/g, ' ').trim().toLowerCase().replace(/ё/g, 'е');
+                const hdrCands = response.table.cols.map((col, idx) => {
+                    const fr = (firstRow && firstRow.c[idx] && firstRow.c[idx].v != null) ? firstRow.c[idx].v : '';
+                    return normHdr(col.label) + ' | ' + normHdr(fr);
+                });
+                let dropCol = -1;
+                hdrCands.forEach((t, idx) => { if (dropCol < 0 && /дропт|dropt/.test(t) && /арт/.test(t)) dropCol = idx; });
+                if (dropCol < 0) hdrCands.forEach((t, idx) => { if (dropCol < 0 && /дропт|dropt/.test(t)) dropCol = idx; });
+                if (dropCol >= 0) {
+                    headers[dropCol] = 'Арт. ДрОпт';
+                    if (dropCol !== 6) headers[6] = normHdr(response.table.cols[6] && response.table.cols[6].label) || 'Колонка 7';
+                }
+                const dropIdx = dropCol >= 0 ? dropCol : 6;
                 rows.forEach((row, index) => {
                     const val = (colIdx) => {
                         if (!row.c[colIdx]) return '';
@@ -1429,7 +1482,7 @@
                         artTDrop: String(val(4)),
                         artPh1: String(val(5)),
     
-                        artPh2: String(val(6)),
+                        artPh2: String(val(dropIdx)),
                         priceNew: String(val(7)),
                         priceOld: String(val(8)),
                         photo: extractCleanUrl(val(9)), 
@@ -1440,13 +1493,17 @@
                         fields: fields
                     });
                 });
-                const sig = quickHash(JSON.stringify(rows)) + '|' + headers.join('¦');
+                const sig = quickHash(JSON.stringify(rows)) + '|' + headers.join('¦') + '|p9:' + dropIdx;
                 const unchanged = (sig === lastDataSig) && currentData.length > 0;
                 lastDataSig = sig;
                 lastFetchTs = Date.now();
                 if (!unchanged) {
                     applyProductsData(parsedData, headers, { fromCache: false });
                     idbSet(CACHE_KEY, { ts: Date.now(), sig: sig, headers: headers, data: parsedData });
+                    // gviz отдаёт null для значений, тип которых не совпал с «основным» типом колонки
+                    // (например, часть артикулов — числа, часть — текст). Поэтому колонку артикула ДрОпт
+                    // дополнительно читаем как CSV (там всё приходит строкой) и добиваем пустые.
+                    patchDropColumnFromCsv(parsedData, headers, dropIdx, sig);
                 }
                 const now = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 lastUpdateText.textContent = `Синхроно: ${now}`;
