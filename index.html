@@ -1525,7 +1525,7 @@
         // ---- Данные поставщиков: «Дроп цена ОптДроп», «ОптДроп Наличие», «Дроп цена ДрОпт», «ДрОпт Наличие».
         // Колонки ищутся по заголовкам, поэтому в таблице их можно переставлять, но не переименовывать.
         function supLabel(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-        function isSupplierField(label) { return /^(?:дроп цена (?:оптдроп|дропт)|(?:оптдроп|дропт) наличие|наличие (?:оптдроп|дропт))$/.test(supLabel(label)); }
+        function isSupplierField(label) { return /^(?:дроп цена (?:оптдроп|дропт)|(?:оптдроп|дропт) наличие|наличие (?:оптдроп|дропт)|ручное сотрудничество)$/.test(supLabel(label)); }
         // Середина строки артикула: наличие + дроп-цена. idx: 2 — Арт. ОптДроп, 6 — Арт. ДрОпт.
         function supplierInfoHTML(item, idx) {
             const sup = idx === 2 ? 'оптдроп' : idx === 6 ? 'дропт' : '';
@@ -1554,7 +1554,7 @@
                 while (next[k]) k += '#';
                 i._key = k;
                 const fl = i.fields || []; let code = '';
-                fl.forEach(f => { const v = String(f.value == null ? '' : f.value).trim(); code += (f.idx === 11 || isSupplierField(f.label) || (/статус/i.test(f.label) && /реклам/i.test(f.label))) ? '~~~' : (v === '' ? '---' : h3(v)); });
+                fl.forEach(f => { const v = String(f.value == null ? '' : f.value).trim(); code += (f.idx === 10 || f.idx === 11 || isSupplierField(f.label) || (/статус/i.test(f.label) && /реклам/i.test(f.label))) ? '~~~' : (v === '' ? '---' : h3(v)); });
                 next[k] = code;
                 if (detect && snap) {
                     const p = snap[k];
